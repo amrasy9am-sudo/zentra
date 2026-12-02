@@ -7,9 +7,17 @@ import "@fontsource/ibm-plex-sans-condensed/600.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://zentra-hr.vercel.app"),
   title: { default: "ZENTRA — Workforce & Payroll OS", template: "%s · ZENTRA" },
   description:
     "Payroll and HR for Malaysian SMEs. EPF, SOCSO, EIS, SKBBK and PCB computed and explained line by line, with leave, attendance and an HR helpdesk.",
+  openGraph: {
+    title: "ZENTRA — Payroll that shows its working",
+    description: "Live demo of a payroll and HR system for Malaysian SMEs. Sign in as HR admin, manager or employee.",
+    url: "https://zentra-hr.vercel.app",
+    siteName: "ZENTRA",
+    type: "website",
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

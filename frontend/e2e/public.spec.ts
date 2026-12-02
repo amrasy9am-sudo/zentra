@@ -73,3 +73,14 @@ test("payslip verification accepts a real code and rejects a made-up one", async
   await expect(page.getByText("Genuine payslip")).toBeVisible();
   check();
 });
+
+test("a stale session cookie does not block the landing page", async ({ page, context }) => {
+  await context.addCookies([
+    { name: "zt_token", value: "stale.token.value", url: "http://localhost:3000" },
+    { name: "zt_user", value: JSON.stringify({ role: "HR_ADMIN", name: "Old", employeeId: 1 }), url: "http://localhost:3000" },
+  ]);
+  await page.goto("/");
+  await expect(page.getByText("Server ready")).toBeVisible();
+  await page.goto("/dashboard");
+  await expect(page).toHaveURL(/\/(\?expired=1)?$/);
+});

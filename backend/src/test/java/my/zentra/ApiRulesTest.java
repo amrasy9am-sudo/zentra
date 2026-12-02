@@ -114,6 +114,9 @@ class ApiRulesTest {
         expect(401, "not-a-token", HttpMethod.GET, "/api/v1/me/summary", null);
         Res none = call(null, HttpMethod.GET, "/api/v1/me/summary", null);
         assertTrue(none.status() == 401 || none.status() == 403, "no token -> " + none.status());
+        // a stale or broken token never blocks public endpoints
+        assertEquals(200, call("not-a-token", HttpMethod.GET, "/api/v1/public/demo/status", null).status());
+        assertEquals(200, call("not-a-token", HttpMethod.POST, "/api/v1/auth/demo/EMPLOYEE", null).status());
         // demo accounts cannot be used with a password
         expect(401, null, HttpMethod.POST, "/api/v1/auth/login", Map.of("email", "aina.sofea@teraju.demo", "password", "anything"));
     }

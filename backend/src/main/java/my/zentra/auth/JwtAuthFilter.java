@@ -33,6 +33,11 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             // a valid token for an account that no longer exists (the demo tenant is rebuilt daily) ends the session
             if (u == null || users.findById(u.userId()).filter(a -> a.companyId.equals(u.companyId())).isEmpty()) {
                 SecurityContextHolder.clearContext();
+                if (isPublic(req.getRequestURI())) {
+                    // a stale token never blocks public pages such as the calculator or sign-in
+                    chain.doFilter(req, res);
+                    return;
+                }
                 res.setStatus(401);
                 res.setContentType("application/problem+json");
                 res.getWriter().write("{\"status\":401,\"detail\":\"Your session has ended. Sign in again.\"}");
@@ -46,6 +51,11 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             }
         }
         chain.doFilter(req, res);
+    }
+
+    static boolean isPublic(String path) {
+        return path.startsWith("/api/v1/public/") || path.startsWith("/api/v1/auth/") || path.startsWith("/actuator/")
+                || path.startsWith("/v3/api-docs") || path.startsWith("/swagger-ui") || path.equals("/error");
     }
 
     private AuthUser parseOrNull(String token) {

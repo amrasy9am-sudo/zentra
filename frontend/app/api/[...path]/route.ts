@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { API_URL, TOKEN_COOKIE } from "@/lib/server";
+import { API_URL, TOKEN_COOKIE, USER_COOKIE } from "@/lib/server";
 
 /**
  * Backend-for-frontend proxy. The browser only talks to this Vercel domain; the JWT stays in an
@@ -37,6 +37,11 @@ async function proxy(req: NextRequest, ctx: { params: Promise<{ path: string[] }
     if (v) out.headers.set(h, v);
   }
   if (res.status === 401 || res.status === 403) out.headers.set("x-zentra-auth", String(res.status));
+  // the API no longer recognises this session (for example after the nightly demo rebuild): forget it
+  if (res.status === 401 && token) {
+    out.cookies.delete(TOKEN_COOKIE);
+    out.cookies.delete(USER_COOKIE);
+  }
   return out;
 }
 

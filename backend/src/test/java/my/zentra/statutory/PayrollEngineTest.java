@@ -221,4 +221,15 @@ class PayrollEngineTest {
             }
         }
     }
+
+    @Test
+    void aNewJoinersFirstMonthIsProRated() {
+        // 22 working days, joined after 7 of them: paid for 15
+        PayResult r = PayrollEngine.calculate(new PayInput(YearMonth.of(2026, 12), bd("4400"), List.of(), List.of(), true, 30,
+                Marital.SINGLE, 0, 22, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, true, BigDecimal.ZERO, BigDecimal.ZERO,
+                BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, null, false, bd("7")));
+        assertEquals(bd("3000.00"), r.basicPaid());
+        assertTrue(r.flags().contains("JOINED_MID_MONTH"));
+        assertFalse(r.flags().contains("BELOW_MINIMUM_WAGE"), "the minimum wage check uses the full-month rate");
+    }
 }

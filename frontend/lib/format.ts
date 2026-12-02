@@ -58,6 +58,7 @@ export const FLAG_TEXT: Record<string, string> = {
   BELOW_UPCOMING_MINIMUM_WAGE: "Below the RM2,000 minimum wage that starts June 2027",
   VARIANCE_OVER_20_PERCENT: "Gross pay moved more than 20% from last month",
   UNPAID_LEAVE_APPLIED: "Unpaid leave was deducted",
+  JOINED_MID_MONTH: "Joined part-way through the month; basic pay pro-rated",
 };
 
 export const ROLE_LABEL: Record<string, string> = { HR_ADMIN: "HR admin", MANAGER: "Manager", EMPLOYEE: "Employee" };

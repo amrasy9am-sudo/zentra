@@ -133,7 +133,7 @@ public class PayrollService {
         };
         PayResult r = PayrollEngine.calculate(new PayInput(period, e.basicSalary, earnings, deds, e.citizen, age, marital, e.children,
                 Time.workingDays(period), unpaidDays, BigDecimal.ZERO, BigDecimal.ZERO, company.hrdRegistered,
-                ytdY, ytdK, ytdX, ytdZ, BigDecimal.ZERO, prevGross, e.skbbkOptOut));
+                ytdY, ytdK, ytdX, ytdZ, BigDecimal.ZERO, prevGross, e.skbbkOptOut, daysBeforeJoining(e, period)));
 
         Payslip p = new Payslip();
         p.companyId = e.companyId;
@@ -217,6 +217,12 @@ public class PayrollService {
 
     static void zeroTotals(PayrollRun r) {
         r.gross = r.net = r.employerCost = r.epfTotal = r.perkesoTotal = r.pcbTotal = r.hrdTotal = BigDecimal.ZERO;
+    }
+
+    /** Working days in the month before the employee's first day, for pro-rating a new joiner's first month. */
+    static BigDecimal daysBeforeJoining(Employee e, YearMonth period) {
+        if (e.joinDate == null || !YearMonth.from(e.joinDate).equals(period) || e.joinDate.getDayOfMonth() == 1) return BigDecimal.ZERO;
+        return workdaysInside(period.atDay(1), e.joinDate.minusDays(1), period.atDay(1), period.atEndOfMonth());
     }
 
     static BigDecimal workdaysInside(LocalDate s, LocalDate e, LocalDate first, LocalDate last) {

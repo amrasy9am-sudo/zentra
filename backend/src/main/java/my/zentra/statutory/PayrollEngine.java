@@ -48,7 +48,8 @@ public final class PayrollEngine {
             BigDecimal ytdZakat,
             BigDecimal ytdReliefs,
             BigDecimal previousGross,
-            boolean skbbkOptOut) {
+            boolean skbbkOptOut,
+            BigDecimal daysBeforeJoining) {
 
         /** Same inputs with SKBBK contributions on (the default for every employee). */
         public PayInput(YearMonth month, BigDecimal basic, List<PayItem> items, List<PayItem> deductions, boolean citizen, int age,
@@ -56,7 +57,18 @@ public final class PayrollEngine {
                         BigDecimal tp1ReliefThisMonth, boolean hrdRegistered, BigDecimal ytdNormalRemuneration, BigDecimal ytdEpfEmployee,
                         BigDecimal ytdPcb, BigDecimal ytdZakat, BigDecimal ytdReliefs, BigDecimal previousGross) {
             this(month, basic, items, deductions, citizen, age, marital, children, workingDays, unpaidDays, zakatThisMonth,
-                    tp1ReliefThisMonth, hrdRegistered, ytdNormalRemuneration, ytdEpfEmployee, ytdPcb, ytdZakat, ytdReliefs, previousGross, false);
+                    tp1ReliefThisMonth, hrdRegistered, ytdNormalRemuneration, ytdEpfEmployee, ytdPcb, ytdZakat, ytdReliefs, previousGross, false,
+                    BigDecimal.ZERO);
+        }
+
+        /** With an SKBBK choice, for someone employed the whole month. */
+        public PayInput(YearMonth month, BigDecimal basic, List<PayItem> items, List<PayItem> deductions, boolean citizen, int age,
+                        Marital marital, int children, int workingDays, BigDecimal unpaidDays, BigDecimal zakatThisMonth,
+                        BigDecimal tp1ReliefThisMonth, boolean hrdRegistered, BigDecimal ytdNormalRemuneration, BigDecimal ytdEpfEmployee,
+                        BigDecimal ytdPcb, BigDecimal ytdZakat, BigDecimal ytdReliefs, BigDecimal previousGross, boolean skbbkOptOut) {
+            this(month, basic, items, deductions, citizen, age, marital, children, workingDays, unpaidDays, zakatThisMonth,
+                    tp1ReliefThisMonth, hrdRegistered, ytdNormalRemuneration, ytdEpfEmployee, ytdPcb, ytdZakat, ytdReliefs, previousGross, skbbkOptOut,
+                    BigDecimal.ZERO);
         }
     }
 
@@ -96,11 +108,16 @@ public final class PayrollEngine {
         // 2. pro-rate
         BigDecimal basicPaid = money(in.basic());
         BigDecimal unpaid = nz(in.unpaidDays());
-        if (unpaid.signum() > 0 && in.workingDays() > 0) {
-            BigDecimal daysPaid = BigDecimal.valueOf(in.workingDays()).subtract(unpaid).max(BigDecimal.ZERO);
+        BigDecimal notYet = nz(in.daysBeforeJoining());
+        BigDecimal off = unpaid.add(notYet);
+        if (off.signum() > 0 && in.workingDays() > 0) {
+            BigDecimal daysPaid = BigDecimal.valueOf(in.workingDays()).subtract(off).max(BigDecimal.ZERO);
             basicPaid = in.basic().multiply(daysPaid).divide(BigDecimal.valueOf(in.workingDays()), 2, RoundingMode.HALF_UP);
         }
-        t.add(new TraceStep(2, "Pro-rate", unpaid.signum() > 0 ? unpaid.stripTrailingZeros().toPlainString() + " unpaid day(s) of " + in.workingDays() : "Full month", basicPaid));
+        List<String> why = new ArrayList<>();
+        if (notYet.signum() > 0) why.add("joined after " + notYet.stripTrailingZeros().toPlainString() + " working day(s)");
+        if (unpaid.signum() > 0) why.add(unpaid.stripTrailingZeros().toPlainString() + " unpaid day(s)");
+        t.add(new TraceStep(2, "Pro-rate", why.isEmpty() ? "Full month" : String.join(", ", why) + " of " + in.workingDays(), basicPaid));
 
         // 3. gross
         BigDecimal itemsTotal = items.stream().map(PayItem::amount).reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -201,6 +218,7 @@ public final class PayrollEngine {
             if (change.compareTo(new BigDecimal("0.20")) > 0) flags.add("VARIANCE_OVER_20_PERCENT");
         }
         if (unpaid.signum() > 0) flags.add("UNPAID_LEAVE_APPLIED");
+        if (notYet.signum() > 0) flags.add("JOINED_MID_MONTH");
         t.add(new TraceStep(11, "Validate", flags.isEmpty() ? "No flags" : String.join(", ", flags), BigDecimal.valueOf(flags.size())));
 
         return new PayResult(r.version(), basicPaid, gross, epfEe, epfEr, socsoEe, socsoEr, eisEe, eisEr, skbbk,

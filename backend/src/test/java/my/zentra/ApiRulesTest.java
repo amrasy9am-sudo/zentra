@@ -245,6 +245,30 @@ class ApiRulesTest {
     }
 
     @Test
+    @Order(12)
+    void aNewJoinersFirstMonthIsProRated() throws Exception {
+        Map<String, JsonNode> staff = new java.util.HashMap<>();
+        for (JsonNode e : get(hr, "/api/v1/employees")) staff.put(e.get("fullName").asText(), e);
+        int checked = 0;
+        for (JsonNode run : get(hr, "/api/v1/payroll/runs")) {
+            YearMonth period = YearMonth.parse(run.get("period").asText());
+            for (JsonNode p : get(hr, "/api/v1/payroll/runs/" + run.get("id").asLong()).get("payslips")) {
+                JsonNode e = staff.get(p.get("name").asText());
+                LocalDate joined = LocalDate.parse(e.get("joinDate").asText());
+                if (!YearMonth.from(joined).equals(period) || joined.getDayOfMonth() == 1) continue;
+                long workdaysBefore = period.atDay(1).datesUntil(joined).filter(Time::isWorkday).count();
+                if (workdaysBefore == 0) continue;
+                JsonNode slip = get(hr, "/api/v1/payslips/" + p.get("id").asLong());
+                assertTrue(bd(slip.at("/payslip/basicPaid")).compareTo(bd(e.get("basicSalary"))) < 0,
+                        p.get("name") + " joined " + joined + " but was paid a full month in " + period);
+                assertTrue(slip.at("/payslip/flags").asText().contains("JOINED_MID_MONTH"), "flag for " + p.get("name"));
+                checked++;
+            }
+        }
+        assertTrue(checked > 0, "the demo should include someone who joined part-way through a month");
+    }
+
+    @Test
     @Order(13)
     void optedOutAndForeignStaffAreTreatedCorrectly() throws Exception {
         JsonNode run = get(hr, "/api/v1/payroll/runs").get(1);

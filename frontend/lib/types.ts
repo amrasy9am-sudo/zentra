@@ -68,6 +68,7 @@ export type Employee = {
   bankName: string | null;
   bankAccountMasked: string | null;
   items: SalaryItem[] | null;
+  skbbkOptOut: boolean;
 };
 
 export const MARITAL: Record<string, string> = {

@@ -51,6 +51,19 @@ export default function Profile() {
     }
   }
 
+  async function toggleSkbbk() {
+    setBusy(true);
+    try {
+      const r = await api<Employee>(`/employees/${id}/skbbk`, { method: "PATCH", body: { optOut: !e!.skbbkOptOut } });
+      setData(r);
+      setToast(r.skbbkOptOut ? "Recorded: opted out of LINDUNG 24 Jam from the next calculation." : "Recorded: contributing to LINDUNG 24 Jam.");
+    } catch (x) {
+      setToast((x as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const years = Math.floor((Date.now() - new Date(e.joinDate).getTime()) / (365.25 * 86400000));
 
   return (
@@ -88,6 +101,23 @@ export default function Profile() {
           <Panel title="Pay and tax">
             <Row k="Basic salary" v={e.basicSalary !== null ? <Money v={e.basicSalary} /> : <span className="text-ink-3">Only HR can see this</span>} />
             <Row k="Tax status" v={`${MARITAL[e.marital] ?? e.marital}, ${e.children} child${e.children === 1 ? "" : "ren"}`} />
+            <Row
+              k="LINDUNG 24 Jam"
+              v={
+                !e.citizen ? (
+                  "Contributing (mandatory for non-Malaysians)"
+                ) : (
+                  <span className="flex flex-wrap items-center gap-2">
+                    {e.skbbkOptOut ? "Opted out" : "Contributing"}
+                    {hr && (
+                      <button onClick={toggleSkbbk} disabled={busy} className="text-[12.5px] text-navy underline-offset-2 hover:underline">
+                        {e.skbbkOptOut ? "Record opt-in" : "Record opt-out"}
+                      </button>
+                    )}
+                  </span>
+                )
+              }
+            />
             <Row k="IC" v={e.icMasked} />
             <Row k="Bank" v={e.bankName ? `${e.bankName} ${e.bankAccountMasked ?? ""}` : null} />
             {e.items && e.items.length > 0 && (

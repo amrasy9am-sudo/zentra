@@ -48,7 +48,7 @@ export default function SettingsPage() {
     ["EPF non-Malaysian, each side", (r) => pct(r.epfForeignRate)],
     ["SOCSO employee / employer", (r) => `${pct(r.socsoEmployeeRate)} / ${pct(r.socsoEmployerRate)}`],
     ["EIS, each side", (r) => pct(r.eisRate)],
-    ["SKBBK, employee", (r) => (Number(r.skbbkRate) ? pct(r.skbbkRate) : "not in force")],
+    ["SKBBK (LINDUNG 24 Jam), employee", (r) => (Number(r.skbbkRate) ? pct(r.skbbkRate) : "not in force")],
     ["PERKESO wage ceiling", (r) => `RM ${rm(r.socsoCeiling, 0)}`],
     ["HRD Corp levy", (r) => pct(r.hrdLevyRate)],
     ["Minimum wage", (r) => `RM ${rm(r.minimumWage, 0)}`],
@@ -58,7 +58,7 @@ export default function SettingsPage() {
     <>
       <PageHeader
         title="Statutory rules"
-        sub="Rates are versioned. Each payslip stores the version it was calculated with, so a locked month can always be explained, even after the law changes."
+        sub="Rates are versioned. Each payslip stores the version it was calculated with, so a locked month can always be explained, even after the law changes. SOCSO and SKBBK amounts come from PERKESO's published contribution table; LINDUNG 24 Jam is voluntary for Malaysians since 10 July 2026 and mandatory for non-Malaysians."
       />
       <Panel title="Rule sets" flush className="mb-6">
         <div className="overflow-x-auto">

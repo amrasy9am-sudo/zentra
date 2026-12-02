@@ -317,7 +317,9 @@ class ApiRulesTest {
         assertEquals("PENDING", ok.get("status").asText());
         assertEquals(0, BigDecimal.ONE.compareTo(bd(ok.get("days"))));
         JsonNode after = balance(emp, "AL");
-        assertEquals(0, bd(before.get("pending")).add(BigDecimal.ONE).compareTo(bd(after.get("pending"))));
+        // balances shown are for the current year; a request dated next year does not count against it
+        BigDecimal added = start.getYear() == Time.today().getYear() ? BigDecimal.ONE : BigDecimal.ZERO;
+        assertEquals(0, bd(before.get("pending")).add(added).compareTo(bd(after.get("pending"))));
         // the same day again overlaps
         expect(400, emp, HttpMethod.POST, "/api/v1/leave/requests", Map.of("leaveTypeId", al, "startDate", start.toString(), "endDate", start.toString()));
         // employees cannot decide; rejection needs a reason; cancel works

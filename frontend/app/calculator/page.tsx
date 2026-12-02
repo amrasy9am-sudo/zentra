@@ -26,7 +26,7 @@ type Result = {
 };
 
 export default function Calculator() {
-  const [f, setF] = useState({ basic: "3500", allowance: "0", bonus: "0", marital: "SINGLE", children: "0", citizen: true, age: "30", month: "2026-12" });
+  const [f, setF] = useState({ basic: "3500", allowance: "0", bonus: "0", marital: "SINGLE", children: "0", citizen: true, age: "30", month: "2026-12", skbbkOptOut: false });
   const [r, setR] = useState<Result | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
@@ -81,6 +81,11 @@ export default function Calculator() {
             <label className="flex items-center gap-2 text-[13.5px]">
               <input type="checkbox" checked={f.citizen} onChange={set("citizen")} /> Malaysian citizen
             </label>
+            {f.citizen && (
+              <label className="flex items-center gap-2 text-[13.5px]">
+                <input type="checkbox" checked={f.skbbkOptOut} onChange={set("skbbkOptOut")} /> Opted out of LINDUNG 24 Jam
+              </label>
+            )}
           </div>
           <div>
             {err && <p className="mb-3 text-[13.5px] text-bad">{err}</p>}

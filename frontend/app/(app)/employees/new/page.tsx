@@ -24,6 +24,7 @@ export default function NewEmployee() {
     children: "0",
     bankName: "Maybank",
     bankAccount: "",
+    skbbkOptOut: false,
   });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -64,6 +65,11 @@ export default function NewEmployee() {
               <label className="flex h-9 items-center gap-2 text-[14px]">
                 <input type="checkbox" checked={f.citizen} onChange={set("citizen")} /> Malaysian citizen
               </label>
+              {f.citizen && (
+                <label className="flex items-center gap-2 text-[13px] text-ink-2">
+                  <input type="checkbox" checked={f.skbbkOptOut} onChange={set("skbbkOptOut")} /> Opted out of LINDUNG 24 Jam
+                </label>
+              )}
             </Field>
           </div>
         </Panel>

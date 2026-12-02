@@ -2,7 +2,7 @@ server:
   port: ${PORT:8080}
   shutdown: graceful
   error:
-    include-message: always
+    include-message: never
 
 spring:
   application:

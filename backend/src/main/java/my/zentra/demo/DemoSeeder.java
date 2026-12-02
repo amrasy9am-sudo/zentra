@@ -30,7 +30,7 @@ public class DemoSeeder {
         Thread.ofVirtual().name("demo-seed").start(() -> {
             try {
                 if (!demo.exists()) demo.seedSafely();
-                else if (demo.ageHours() >= 24) demo.reset();
+                else if (demo.ageHours() >= 24 || demo.attendanceHistoryDays() < DemoDataService.ATTENDANCE_DAYS - 7) demo.reset();
                 else log.info("Demo tenant already present");
             } catch (Exception e) {
                 log.error("Demo seed failed", e);

@@ -98,6 +98,13 @@ public class DemoDataService {
         return t == null ? Long.MAX_VALUE : java.time.Duration.between(t.toInstant(), Instant.now()).toHours();
     }
 
+    /** Days of attendance history the current demo tenant holds; lets a deploy with a larger seed rebuild old data. */
+    public long attendanceHistoryDays() {
+        java.sql.Date first = jdbc.query("select min(a.work_date) from attendance_logs a join companies c on c.id = a.company_id where c.name = ?",
+                rs -> rs.next() ? rs.getDate(1) : null, DEMO_COMPANY);
+        return first == null ? 0 : java.time.temporal.ChronoUnit.DAYS.between(first.toLocalDate(), Time.today());
+    }
+
     public synchronized void reset() {
         long t0 = System.currentTimeMillis();
         jdbc.update("delete from companies where name = ?", DEMO_COMPANY);

@@ -17,9 +17,11 @@ import java.util.List;
 @Component
 public class JwtAuthFilter extends OncePerRequestFilter {
     private final JwtService jwt;
+    private final AppUserRepository users;
 
-    public JwtAuthFilter(JwtService jwt) {
+    public JwtAuthFilter(JwtService jwt, AppUserRepository users) {
         this.jwt = jwt;
+        this.users = users;
     }
 
     @Override
@@ -27,8 +29,16 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
         String h = req.getHeader("Authorization");
         if (h != null && h.startsWith("Bearer ")) {
+            final AuthUser u = parseOrNull(h.substring(7));
+            // a valid token for an account that no longer exists (the demo tenant is rebuilt daily) ends the session
+            if (u == null || users.findById(u.userId()).filter(a -> a.companyId.equals(u.companyId())).isEmpty()) {
+                SecurityContextHolder.clearContext();
+                res.setStatus(401);
+                res.setContentType("application/problem+json");
+                res.getWriter().write("{\"status\":401,\"detail\":\"Your session has ended. Sign in again.\"}");
+                return;
+            }
             try {
-                AuthUser u = jwt.parse(h.substring(7));
                 var auth = new UsernamePasswordAuthenticationToken(u, null, List.of(new SimpleGrantedAuthority("ROLE_" + u.role())));
                 SecurityContextHolder.getContext().setAuthentication(auth);
             } catch (Exception ignored) {
@@ -36,5 +46,13 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             }
         }
         chain.doFilter(req, res);
+    }
+
+    private AuthUser parseOrNull(String token) {
+        try {
+            return jwt.parse(token);
+        } catch (Exception ex) {
+            return null;
+        }
     }
 }

@@ -40,7 +40,7 @@ public class EmployeeController {
     public record EmployeeDto(Long id, String employeeNo, String fullName, String email, String position, Long departmentId,
                               String department, Long managerId, LocalDate joinDate, String status, BigDecimal basicSalary,
                               int age, boolean citizen, String marital, int children, String icMasked, String bankName,
-                              String bankAccountMasked, List<SalaryItem> items) {
+                              String bankAccountMasked, List<SalaryItem> items, boolean skbbkOptOut) {
     }
 
     public record DepartmentDto(Long id, String name, Long headEmployeeId, String headName, long headcount, BigDecimal monthlyBasic) {
@@ -56,7 +56,7 @@ public class EmployeeController {
         return new EmployeeDto(e.id, e.employeeNo, e.fullName, e.email, e.position, e.departmentId, d == null ? null : d.name,
                 e.managerId, e.joinDate, e.status, seeSalary ? e.basicSalary : null, age(e.birthDate), e.citizen, e.marital,
                 e.children, seeSalary ? Mask.ic(e.icNo) : null, seeSalary ? e.bankName : null,
-                seeSalary ? Mask.last4(e.bankAccount) : null, withItems && seeSalary ? items.findByEmployeeId(e.id) : null);
+                seeSalary ? Mask.last4(e.bankAccount) : null, withItems && seeSalary ? items.findByEmployeeId(e.id) : null, e.skbbkOptOut);
     }
 
     Map<Long, Department> deptMap(Long companyId) {
@@ -96,7 +96,7 @@ public class EmployeeController {
                                   @NotBlank @Pattern(regexp = "\\d{6}-?\\d{2}-?\\d{4}", message = "IC must be 12 digits, for example 980412-10-5521") String icNo,
                                   @NotBlank String position, @NotNull Long departmentId, @NotNull LocalDate joinDate,
                                   @NotNull @DecimalMin("1.00") BigDecimal basicSalary, boolean citizen,
-                                  String marital, @Min(0) @Max(20) int children, String bankName, String bankAccount) {
+                                  String marital, @Min(0) @Max(20) int children, String bankName, String bankAccount, Boolean skbbkOptOut) {
     }
 
     @PostMapping("/employees")
@@ -123,6 +123,7 @@ public class EmployeeController {
         e.children = r.children();
         e.bankName = r.bankName();
         e.bankAccount = r.bankAccount();
+        e.skbbkOptOut = r.citizen() && Boolean.TRUE.equals(r.skbbkOptOut());
         e.status = "PROBATION";
         e.employeeNo = "TL-" + String.format("%04d", employees.findByCompanyIdOrderByFullNameAsc(u.companyId()).size() + 1);
         employees.save(e);
@@ -145,6 +146,23 @@ public class EmployeeController {
         e.basicSalary = r.basicSalary();
         employees.save(e);
         audit.log(u.companyId(), "UPDATE", "Employee " + e.employeeNo, "Basic salary " + old.toPlainString() + " → " + e.basicSalary.toPlainString());
+        return dto(e, deptMap(u.companyId()), u, true);
+    }
+
+    public record SkbbkChoice(boolean optOut) {
+    }
+
+    /** Record a Malaysian employee's LINDUNG 24 Jam choice. Non-Malaysians cannot opt out. */
+    @PatchMapping("/employees/{id}/skbbk")
+    @PreAuthorize("hasRole('HR_ADMIN')")
+    @Transactional
+    public EmployeeDto skbbk(@PathVariable Long id, @RequestBody SkbbkChoice r) {
+        AuthUser u = Current.user();
+        Employee e = employees.findByIdAndCompanyId(id, u.companyId()).orElseThrow(() -> ApiException.notFound("Employee"));
+        if (!e.citizen && r.optOut()) throw ApiException.bad("LINDUNG 24 Jam is mandatory for non-Malaysian employees.");
+        e.skbbkOptOut = r.optOut();
+        employees.save(e);
+        audit.log(u.companyId(), "UPDATE", "Employee " + e.employeeNo, r.optOut() ? "Opted out of LINDUNG 24 Jam" : "Contributing to LINDUNG 24 Jam");
         return dto(e, deptMap(u.companyId()), u, true);
     }
 

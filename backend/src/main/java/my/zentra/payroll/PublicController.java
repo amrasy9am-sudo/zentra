@@ -61,7 +61,7 @@ public class PublicController {
     }
 
     public record CalcRequest(BigDecimal basic, BigDecimal allowance, BigDecimal bonus, Boolean citizen, Integer age,
-                              String marital, Integer children, String month) {
+                              String marital, Integer children, String month, Boolean skbbkOptOut) {
     }
 
     /**
@@ -91,7 +91,8 @@ public class PublicController {
             if (allowance.signum() > 0) items.add(new PayItem("ALW", "Fixed allowance", allowance, true, true, true, false));
             if (m.equals(target) && bonus.signum() > 0) items.add(new PayItem("BONUS", "Bonus", bonus, true, false, true, true));
             last = PayrollEngine.calculate(new PayInput(m, basic, items, List.of(), citizen, age, marital, children, Time.workingDays(m),
-                    BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, true, ytdY, ytdK, ytdX, BigDecimal.ZERO, BigDecimal.ZERO, prev));
+                    BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, true, ytdY, ytdK, ytdX, BigDecimal.ZERO, BigDecimal.ZERO, prev,
+                    Boolean.TRUE.equals(q.skbbkOptOut())));
             if (!m.equals(target)) {
                 ytdY = ytdY.add(last.pcbNormalRemuneration());
                 ytdK = ytdK.add(last.epfEmployee());

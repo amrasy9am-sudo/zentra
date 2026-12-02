@@ -133,7 +133,7 @@ public class PayrollService {
         };
         PayResult r = PayrollEngine.calculate(new PayInput(period, e.basicSalary, earnings, deds, e.citizen, age, marital, e.children,
                 Time.workingDays(period), unpaidDays, BigDecimal.ZERO, BigDecimal.ZERO, company.hrdRegistered,
-                ytdY, ytdK, ytdX, ytdZ, BigDecimal.ZERO, prevGross));
+                ytdY, ytdK, ytdX, ytdZ, BigDecimal.ZERO, prevGross, e.skbbkOptOut));
 
         Payslip p = new Payslip();
         p.companyId = e.companyId;

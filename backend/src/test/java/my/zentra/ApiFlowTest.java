@@ -33,7 +33,7 @@ class ApiFlowTest {
 
     @BeforeAll
     void seed() {
-        demo.seedSafely();
+        demo.reset();
     }
 
     String token(String role) throws Exception {

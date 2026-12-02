@@ -47,7 +47,17 @@ public final class PayrollEngine {
             BigDecimal ytdPcb,
             BigDecimal ytdZakat,
             BigDecimal ytdReliefs,
-            BigDecimal previousGross) {
+            BigDecimal previousGross,
+            boolean skbbkOptOut) {
+
+        /** Same inputs with SKBBK contributions on (the default for every employee). */
+        public PayInput(YearMonth month, BigDecimal basic, List<PayItem> items, List<PayItem> deductions, boolean citizen, int age,
+                        Marital marital, int children, int workingDays, BigDecimal unpaidDays, BigDecimal zakatThisMonth,
+                        BigDecimal tp1ReliefThisMonth, boolean hrdRegistered, BigDecimal ytdNormalRemuneration, BigDecimal ytdEpfEmployee,
+                        BigDecimal ytdPcb, BigDecimal ytdZakat, BigDecimal ytdReliefs, BigDecimal previousGross) {
+            this(month, basic, items, deductions, citizen, age, marital, children, workingDays, unpaidDays, zakatThisMonth,
+                    tp1ReliefThisMonth, hrdRegistered, ytdNormalRemuneration, ytdEpfEmployee, ytdPcb, ytdZakat, ytdReliefs, previousGross, false);
+        }
     }
 
     public record TraceStep(int step, String label, String detail, BigDecimal amount) {
@@ -113,8 +123,9 @@ public final class PayrollEngine {
         // 5. EPF
         BigDecimal epfEe, epfEr;
         if (!in.citizen()) {
-            epfEe = ceilRinggit(epfWage.multiply(r.epfForeignRate()));
-            epfEr = ceilRinggit(epfWage.multiply(r.epfForeignRate()));
+            BigDecimal band = epfBandWage(epfWage);
+            epfEe = ceilRinggit(band.multiply(r.epfForeignRate()));
+            epfEr = ceilRinggit(band.multiply(r.epfForeignRate()));
         } else if (in.age() >= 60) {
             epfEe = ZERO;
             epfEr = ceilRinggit(epfBandWage(epfWage).multiply(EPF_EMPLOYER_RATE_60_PLUS));
@@ -127,26 +138,35 @@ public final class PayrollEngine {
         t.add(new TraceStep(5, "EPF", (in.citizen() ? (in.age() >= 60 ? "Malaysian 60+" : "Malaysian under 60") : "Non-Malaysian")
                 + ", band wage " + plain(epfBandWage(epfWage)) + ", employer " + plain(epfEr), epfEe));
 
-        // 6. SOCSO, EIS, SKBBK
-        BigDecimal assumed = assumedWage(socsoWage.min(r.socsoCeiling()));
+        // 6. SOCSO, EIS, SKBBK from the official PERKESO schedule (RM6,000 ceiling is the last row)
+        PerkesoTable.Row row = PerkesoTable.forWage(socsoWage.max(BigDecimal.ZERO));
+        BigDecimal assumed = row.assumedWage();
+        // SKBBK: mandatory for non-Malaysians; Malaysians may opt out (voluntary since 10 July 2026)
+        boolean skbbkApplies = r.skbbkRate().signum() > 0 && !(in.citizen() && in.skbbkOptOut());
+        BigDecimal skbbkAmount = r.skbbkRate().compareTo(PHASE1_SKBBK) == 0 ? row.skbbk() : near05(assumed.multiply(r.skbbkRate()));
         BigDecimal socsoEe, socsoEr, eisEe, eisEr, skbbk;
+        String category;
         if (socsoWage.signum() <= 0) {
             socsoEe = socsoEr = eisEe = eisEr = skbbk = ZERO;
+            category = "no SOCSO wage";
         } else if (in.age() >= 60) {
             socsoEe = ZERO;
-            socsoEr = up05(assumed.multiply(r.socsoSecondCategoryEmployerRate()));
+            socsoEr = row.employerSecond();
             eisEe = eisEr = ZERO;
-            skbbk = in.citizen() ? up05(assumed.multiply(r.skbbkRate())) : ZERO;
+            skbbk = skbbkApplies ? skbbkAmount : ZERO;
+            category = "second category (60+)";
         } else {
-            socsoEe = up05(assumed.multiply(r.socsoEmployeeRate()));
-            socsoEr = up05(assumed.multiply(r.socsoEmployerRate()));
+            socsoEe = row.employee();
+            socsoEr = row.employer();
             boolean eisCovered = in.citizen() && in.age() >= 18;
-            eisEe = eisCovered ? up05(assumed.multiply(r.eisRate())) : ZERO;
+            eisEe = eisCovered ? up05(assumed.min(r.socsoCeiling()).multiply(r.eisRate())) : ZERO;
             eisEr = eisEe;
-            skbbk = in.citizen() ? up05(assumed.multiply(r.skbbkRate())) : ZERO;
+            skbbk = skbbkApplies ? skbbkAmount : ZERO;
+            category = "first category";
         }
-        t.add(new TraceStep(6, "SOCSO, EIS, SKBBK", "Assumed wage " + plain(assumed) + " (ceiling " + plain(r.socsoCeiling())
-                + "), SOCSO employer " + plain(socsoEr) + ", EIS " + plain(eisEe) + ", SKBBK " + plain(skbbk), socsoEe));
+        t.add(new TraceStep(6, "SOCSO, EIS, SKBBK", "Band up to " + (row.upTo() == null ? "ceiling" : plain(row.upTo())) + ", " + category
+                + ", SOCSO employer " + plain(socsoEr) + ", EIS " + plain(eisEe) + ", SKBBK " + plain(skbbk)
+                + (in.citizen() && in.skbbkOptOut() ? " (opted out)" : ""), socsoEe));
 
         // 7. PCB
         BigDecimal epfOnNormal = epfWage.signum() == 0 ? ZERO
@@ -219,7 +239,12 @@ public final class PayrollEngine {
             BigDecimal alreadyCovered = x.add(z).add(mtdNormal.multiply(BigDecimal.valueOf(n + 1L)));
             mtdAdd = up05(taxAll.subtract(alreadyCovered).max(BigDecimal.ZERO).setScale(2, RoundingMode.DOWN));
         }
-        return new Pcb(mtdNormal, mtdAdd, money(mtdNormal.add(mtdAdd)), money(pAll), n);
+        // LHDN: a total MTD below RM10 (before zakat) is not deducted
+        BigDecimal total = money(mtdNormal.add(mtdAdd));
+        if (total.compareTo(BigDecimal.TEN) < 0) {
+            return new Pcb(ZERO, ZERO, ZERO, money(pAll), n);
+        }
+        return new Pcb(mtdNormal, mtdAdd, total, money(pAll), n);
     }
 
     static BigDecimal annualTax(RuleSet r, BigDecimal p, int category) {
@@ -255,6 +280,13 @@ public final class PayrollEngine {
 
     static BigDecimal ceilRinggit(BigDecimal v) {
         return v.setScale(0, RoundingMode.CEILING).setScale(2);
+    }
+
+    static final BigDecimal PHASE1_SKBBK = new BigDecimal("0.0075");
+
+    /** Nearest 5 sen, used for SKBBK phases whose official table is not yet published. */
+    static BigDecimal near05(BigDecimal v) {
+        return v.multiply(TWENTY).setScale(0, RoundingMode.HALF_UP).divide(TWENTY, 2, RoundingMode.UNNECESSARY);
     }
 
     /** Round up to the next 5 sen. */

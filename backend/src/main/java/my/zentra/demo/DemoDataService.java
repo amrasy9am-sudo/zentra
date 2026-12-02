@@ -262,6 +262,10 @@ public class DemoDataService {
             staff.get(3).joinDate = now.atDay(1);
             staff.get(31).joinDate = today.minusMonths(2);
             staff.get(31).status = "PROBATION";
+            // a few Malaysians opted out of LINDUNG 24 Jam after it became voluntary
+            for (Employee e : staff) {
+                if (e.fullName.startsWith("Darren Chew") || e.fullName.startsWith("Wong Jia Hui") || e.fullName.startsWith("Low Kok Leong")) e.skbbkOptOut = true;
+            }
             employees.saveAll(staff);
 
             Map<String, Employee> heads = new HashMap<>();

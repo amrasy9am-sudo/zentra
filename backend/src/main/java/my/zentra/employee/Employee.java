@@ -30,5 +30,6 @@ public class Employee {
     public int children;
     public String bankName;
     public String bankAccount;
+    public boolean skbbkOptOut;
     public Instant createdAt = Instant.now();
 }

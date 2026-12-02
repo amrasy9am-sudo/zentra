@@ -8,7 +8,8 @@ import static my.zentra.statutory.RuleSet.bd;
 /**
  * Registry of rule sets. Values follow the published 2026 schedules:
  * EPF Third Schedule (11% / 13% up to RM5,000 / 12% above; 2% + 2% for non-Malaysians from Oct 2025 wages),
- * PERKESO Act 4 and Act 800 (RM6,000 ceiling since Oct 2024), SKBBK / LINDUNG 24 JAM (0.75% from June 2026),
+ * PERKESO Act 4 and Act 800 (RM6,000 ceiling since Oct 2024), SKBBK / LINDUNG 24 JAM (employee only: 0.75% from June 2026,
+ * 1.00% from June 2028, 1.25% from June 2031; voluntary for Malaysians since 10 July 2026, mandatory for non-Malaysians),
  * LHDN computerised MTD bands (unchanged since YA2023), and the RM1,700 minimum wage (RM2,000 from June 2027).
  */
 public final class StatutoryRules {
@@ -29,7 +30,8 @@ public final class StatutoryRules {
             set("2025.10", YearMonth.of(2025, 10), YearMonth.of(2026, 5), "0", "1700"),
             set("2026.06", YearMonth.of(2026, 6), YearMonth.of(2027, 5), "0.0075", "1700"),
             set("2027.06", YearMonth.of(2027, 6), YearMonth.of(2028, 5), "0.0075", "2000"),
-            set("2028.06", YearMonth.of(2028, 6), null, "0.0100", "2000"));
+            set("2028.06", YearMonth.of(2028, 6), YearMonth.of(2031, 5), "0.0100", "2000"),
+            set("2031.06", YearMonth.of(2031, 6), null, "0.0125", "2000"));
 
     private StatutoryRules() {
     }

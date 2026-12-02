@@ -261,7 +261,7 @@ class ApiRulesTest {
                 JsonNode slip = get(hr, "/api/v1/payslips/" + p.get("id").asLong());
                 assertTrue(bd(slip.at("/payslip/basicPaid")).compareTo(bd(e.get("basicSalary"))) < 0,
                         p.get("name") + " joined " + joined + " but was paid a full month in " + period);
-                assertTrue(slip.at("/payslip/flags").asText().contains("JOINED_MID_MONTH"), "flag for " + p.get("name"));
+                assertTrue(slip.at("/payslip/flags").toString().contains("JOINED_MID_MONTH"), "flag for " + p.get("name"));
                 checked++;
             }
         }

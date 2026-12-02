@@ -139,6 +139,16 @@ public class PayrollController {
         return rows(u.companyId(), payslips.findByEmployeeIdOrderByPeriodDesc(u.employeeId()).stream().filter(p -> locked.contains(p.runId)).toList());
     }
 
+    /** Every payslip of one employee, newest first, for the HR profile page. */
+    @GetMapping("/employees/{id}/payslips")
+    @PreAuthorize("hasRole('HR_ADMIN')")
+    public List<PayslipRow> forEmployee(@PathVariable Long id) {
+        Long cid = Current.user().companyId();
+        employees.findByIdAndCompanyId(id, cid).orElseThrow(() -> ApiException.notFound("Employee"));
+        return rows(cid, payslips.findByEmployeeIdOrderByPeriodDesc(id)).stream()
+                .sorted(Comparator.comparing(PayslipRow::period).reversed()).toList();
+    }
+
     @GetMapping("/payslips/{id}")
     public PayslipDetail payslip(@PathVariable Long id) {
         AuthUser u = Current.user();

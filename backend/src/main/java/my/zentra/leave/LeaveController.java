@@ -51,9 +51,13 @@ public class LeaveController {
 
     /** HR sees all requests, managers see their department, employees see their own. */
     @GetMapping("/requests")
-    public List<LeaveDto> list(@RequestParam(required = false) String status) {
+    public List<LeaveDto> list(@RequestParam(required = false) String status, @RequestParam(required = false) Boolean mine) {
         AuthUser u = Current.user();
         Map<Long, Employee> emp = employeeMap(u.companyId());
+        if (Boolean.TRUE.equals(mine)) {
+            if (u.employeeId() == null) return List.of();
+            return requests.findByEmployeeIdOrderByStartDateDesc(u.employeeId()).stream().map(l -> dto(l, emp, typeMap(u.companyId()))).toList();
+        }
         Long myDept = u.employeeId() == null ? null : Optional.ofNullable(emp.get(u.employeeId())).map(e -> e.departmentId).orElse(null);
         List<LeaveRequest> all = u.isHr() || u.isManager() ? requests.findByCompanyIdOrderByCreatedAtDesc(u.companyId())
                 : u.employeeId() == null ? List.of() : requests.findByEmployeeIdOrderByStartDateDesc(u.employeeId());

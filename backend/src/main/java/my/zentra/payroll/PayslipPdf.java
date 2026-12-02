@@ -8,6 +8,7 @@ import my.zentra.common.Mask;
 import my.zentra.company.Company;
 import my.zentra.employee.Employee;
 import my.zentra.statutory.PayrollEngine.PayItem;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.awt.Color;
@@ -33,6 +34,11 @@ public class PayslipPdf {
     private final Font body = FontFactory.getFont(FontFactory.HELVETICA, 9, INK);
     private final Font small = FontFactory.getFont(FontFactory.HELVETICA, 7.5f, MUTED);
     private final Font netFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 13, Color.WHITE);
+    private final String publicUrl;
+
+    public PayslipPdf(@Value("${zentra.public-url:}") String publicUrl) {
+        this.publicUrl = publicUrl == null ? "" : publicUrl.replaceAll("/+$", "");
+    }
 
     public byte[] render(Payslip p, Company c, Employee e, PayrollRun run, List<PayItem> items) {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
@@ -123,7 +129,8 @@ public class PayslipPdf {
         doc.add(rule());
         String verify = p.verificationCode == null
                 ? "This is a draft. It becomes verifiable once the payroll run is locked."
-                : "Verify this payslip at zentra payslip verification with code " + p.verificationCode + ".";
+                : publicUrl.isEmpty() ? "Verification code " + p.verificationCode + "."
+                : "Verify this payslip at " + publicUrl + "/verify?code=" + p.verificationCode + ".";
         doc.add(new Paragraph(verify + " Computer-generated; no signature required.", small));
         doc.close();
         return out.toByteArray();

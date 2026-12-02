@@ -28,7 +28,7 @@ public class CompanyController {
         this.categories = categories;
     }
 
-    public record Settings(Company company, List<LeaveType> leaveTypes, List<TicketCategory> ticketCategories, RuleSet activeRules, List<String> ruleVersions) {
+    public record Settings(Company company, List<LeaveType> leaveTypes, List<TicketCategory> ticketCategories, RuleSet activeRules, List<String> ruleVersions, List<RuleSet> rules) {
     }
 
     @GetMapping
@@ -36,6 +36,6 @@ public class CompanyController {
         Long cid = Current.user().companyId();
         Company c = companies.findById(cid).orElseThrow(() -> ApiException.notFound("Company"));
         return new Settings(c, leaveTypes.findByCompanyIdOrderByIdAsc(cid), categories.findByCompanyIdOrderByIdAsc(cid),
-                StatutoryRules.forMonth(Time.thisMonth()), StatutoryRules.all().stream().map(RuleSet::version).toList());
+                StatutoryRules.forMonth(Time.thisMonth()), StatutoryRules.all().stream().map(RuleSet::version).toList(), StatutoryRules.all());
     }
 }

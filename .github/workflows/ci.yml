@@ -34,6 +34,12 @@ jobs:
           cache: maven
       - name: Build and test (unit + full API flow on PostgreSQL)
         run: mvn -B -ntp verify
+      - name: Keep the built jar
+        uses: actions/upload-artifact@v4
+        with:
+          name: zentra-api-jar
+          path: backend/target/zentra-api.jar
+          retention-days: 3
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@v4

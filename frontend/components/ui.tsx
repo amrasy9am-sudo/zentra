@@ -121,6 +121,12 @@ export function Button({ children, onClick, href, variant = "secondary", disable
     ghost: "border-transparent bg-transparent text-navy hover:bg-navy-wash",
     danger: "border-bad bg-paper text-bad hover:bg-bad-wash",
   }[variant];
+  if (href && (href.startsWith("/api") || href.startsWith("http")))
+    return (
+      <a href={href} target="_blank" rel="noreferrer" className={`${base} ${v}`}>
+        {children}
+      </a>
+    );
   if (href)
     return (
       <Link href={href} className={`${base} ${v}`}>

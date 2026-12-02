@@ -58,3 +58,4 @@ zentra:
   demo-reset-key: ${DEMO_RESET_KEY:}
   seed-demo: ${SEED_DEMO:true}
   cors-origins: ${CORS_ORIGINS:http://localhost:3000}
+  public-url: ${PUBLIC_URL:}

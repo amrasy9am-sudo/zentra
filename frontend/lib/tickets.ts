@@ -1,0 +1,23 @@
+export type Ticket = {
+  id: number;
+  number: string;
+  subject: string;
+  priority: string;
+  status: string;
+  categoryId: number;
+  category: string;
+  requesterEmployeeId: number;
+  requesterName: string;
+  assigneeUserId: number | null;
+  assigneeName: string | null;
+  slaDueAt: string;
+  slaState: string;
+  firstResponseAt: string | null;
+  resolvedAt: string | null;
+  linkedType: string | null;
+  linkedId: number | null;
+  createdAt: string;
+  updatedAt: string;
+  messageCount: number;
+};
+export type Message = { id: number; authorName: string; authorRole: string; body: string; internal: boolean; createdAt: string };

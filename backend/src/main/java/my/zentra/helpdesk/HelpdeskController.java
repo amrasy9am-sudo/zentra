@@ -58,9 +58,9 @@ public class HelpdeskController {
     @GetMapping
     public List<TicketDto> list(@RequestParam(required = false) String queue) {
         AuthUser u = Current.user();
-        List<Ticket> all = u.isHr() ? tickets.findByCompanyIdOrderByCreatedAtDesc(u.companyId())
-                : u.employeeId() == null ? List.of() : tickets.findByRequesterEmployeeIdOrderByCreatedAtDesc(u.employeeId());
         String q = queue == null ? "all" : queue;
+        List<Ticket> all = u.isHr() && !"requested".equals(q) ? tickets.findByCompanyIdOrderByCreatedAtDesc(u.companyId())
+                : u.employeeId() == null ? List.of() : tickets.findByRequesterEmployeeIdOrderByCreatedAtDesc(u.employeeId());
         return all.stream().filter(t -> switch (q) {
             case "mine" -> Objects.equals(t.assigneeUserId, u.userId());
             case "unassigned" -> t.assigneeUserId == null && isOpen(t);

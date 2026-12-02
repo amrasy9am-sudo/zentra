@@ -1,0 +1,16 @@
+name: Publish jar to branch (temporary)
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  jar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21", cache: maven }
+      - run: cd backend && mvn -B -ntp -DskipTests package
+      - run: |
+          mkdir /tmp/out && cp backend/target/zentra-api.jar /tmp/out/
+          cd /tmp/out && git init -q -b jar && git add . && git -c user.name=ci -c user.email=ci@example.com commit -qm jar
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" jar

@@ -8,6 +8,20 @@ on:
 jobs:
   backend:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: zentra
+          POSTGRES_USER: zentra
+          POSTGRES_PASSWORD: zentra
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U zentra" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/zentra
+      SPRING_DATASOURCE_USERNAME: zentra
+      SPRING_DATASOURCE_PASSWORD: zentra
     defaults:
       run:
         working-directory: backend
@@ -18,7 +32,7 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
-      - name: Build and test (unit + full API flow on PostgreSQL via Testcontainers)
+      - name: Build and test (unit + full API flow on PostgreSQL)
         run: mvn -B -ntp verify
       - name: Upload test reports
         if: failure()

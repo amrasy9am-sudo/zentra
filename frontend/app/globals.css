@@ -1,0 +1,85 @@
+@import "tailwindcss";
+
+@theme {
+  --color-navy: #16307a;
+  --color-navy-ink: #0f2257;
+  --color-navy-wash: #e8ecf6;
+  --color-mark: #ffd84d;
+  --color-mark-soft: #fff4c7;
+  --color-ink: #1a1d24;
+  --color-ink-2: #474c57;
+  --color-ink-3: #767b86;
+  --color-canvas: #f4f5f2;
+  --color-paper: #ffffff;
+  --color-rule: #e2e4de;
+  --color-rule-2: #cfd2ca;
+  --color-good: #2f7d4e;
+  --color-good-wash: #e5f1e9;
+  --color-bad: #c0392b;
+  --color-bad-wash: #f8e6e3;
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-cond: "IBM Plex Sans Condensed", "IBM Plex Sans", ui-sans-serif, sans-serif;
+}
+
+html {
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  min-height: 100vh;
+}
+
+.num {
+  font-family: var(--font-cond);
+  font-variant-numeric: tabular-nums;
+}
+
+/* the one loud device in the system: a highlighter stroke behind things that need a human */
+.mark {
+  background: linear-gradient(transparent 12%, var(--color-mark) 12%, var(--color-mark) 88%, transparent 88%);
+  padding: 0 0.2em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-navy);
+  outline-offset: 2px;
+}
+
+table.grid {
+  width: 100%;
+  border-collapse: collapse;
+}
+table.grid th {
+  text-align: left;
+  font-weight: 500;
+  color: var(--color-ink-3);
+  font-size: 12px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--color-rule-2);
+  white-space: nowrap;
+}
+table.grid td {
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--color-rule);
+  vertical-align: middle;
+}
+table.grid tr.link:hover td {
+  background: #fafbf8;
+  cursor: pointer;
+}
+table.grid .r {
+  text-align: right;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

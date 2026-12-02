@@ -9,11 +9,7 @@ import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.client.TestRestTemplate;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.http.*;
-import org.testcontainers.containers.PostgreSQLContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.util.Map;
 
@@ -21,17 +17,12 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Boots the whole API against a real PostgreSQL, seeds the demo tenant and walks the main screens
- * as each role. Runs in CI (GitHub Actions has Docker).
+ * as each role. CI provides PostgreSQL as a service container; locally, point SPRING_DATASOURCE_URL at any empty database.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = {"zentra.seed-demo=false", "zentra.demo-reset-key=test-reset-key-123", "zentra.jwt-secret=test-secret-test-secret-test-secret-0123456789"})
-@Testcontainers
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class ApiFlowTest {
-
-    @Container
-    @ServiceConnection
-    static PostgreSQLContainer<?> db = new PostgreSQLContainer<>("postgres:16-alpine");
 
     @Autowired
     TestRestTemplate http;

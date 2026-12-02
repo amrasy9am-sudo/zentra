@@ -27,7 +27,8 @@ public class DemoSeeder {
     @EventListener(ApplicationReadyEvent.class)
     public void onReady() {
         if (!enabled) return;
-        Thread.ofVirtual().name("demo-seed").start(() -> {
+        // a low-priority platform thread, so health checks still get CPU on a 0.1 vCPU instance
+        Thread.ofPlatform().name("demo-seed").priority(Thread.MIN_PRIORITY).daemon(true).start(() -> {
             try {
                 if (!demo.exists()) demo.seedSafely();
                 else if (demo.ageHours() >= 24 || demo.attendanceHistoryDays() < DemoDataService.ATTENDANCE_DAYS - 7) demo.reset();

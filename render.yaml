@@ -6,7 +6,7 @@ services:
     dockerfilePath: ./Dockerfile
     region: singapore
     plan: free
-    healthCheckPath: /actuator/health
+    healthCheckPath: /actuator/health/liveness
     envVars:
       - key: SPRING_DATASOURCE_URL
         sync: false

@@ -33,6 +33,6 @@ public class DemoController {
 
     @GetMapping("/status")
     public Map<String, Object> status() {
-        return Map.of("ready", demo.exists());
+        return Map.of("ready", demo.exists() && !demo.busy());
     }
 }

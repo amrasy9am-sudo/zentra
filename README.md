@@ -71,7 +71,7 @@ API docs are served at `/swagger-ui.html`.
 
 ## Deployment
 
-* API: Render web service from `backend/Dockerfile` (free plan, Singapore). Environment: `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`, `JWT_SECRET`, `DEMO_RESET_KEY`, `PUBLIC_URL`.
+* API: Render web service from `backend/Dockerfile` (free plan, Singapore, health check `/actuator/health/liveness`). Environment: `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`, `JWT_SECRET`, `DEMO_RESET_KEY`, `PUBLIC_URL`.
 * Database: Neon PostgreSQL (Singapore).
 * Web: Vercel, root directory `frontend`, environment `API_URL`.
 

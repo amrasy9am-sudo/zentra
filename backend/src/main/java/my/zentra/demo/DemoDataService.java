@@ -87,6 +87,13 @@ public class DemoDataService {
         this.tx = tx;
     }
 
+    private volatile boolean busy;
+
+    /** True while the tenant is being built or rebuilt; the landing page waits for this to clear. */
+    public boolean busy() {
+        return busy;
+    }
+
     public boolean exists() {
         Integer n = jdbc.queryForObject("select count(*) from companies where name = ?", Integer.class, DEMO_COMPANY);
         return n != null && n > 0;
@@ -107,18 +114,27 @@ public class DemoDataService {
 
     public synchronized void reset() {
         long t0 = System.currentTimeMillis();
-        jdbc.update("delete from companies where name = ?", DEMO_COMPANY);
-        seedSafely();
+        busy = true;
+        try {
+            jdbc.update("delete from companies where name = ?", DEMO_COMPANY);
+            seedSafely();
+        } finally {
+            busy = false;
+        }
         log.info("Demo tenant rebuilt in {} ms", System.currentTimeMillis() - t0);
     }
 
     /** Seeds, and removes the half-built tenant if anything fails so the next attempt starts clean. */
     public void seedSafely() {
+        boolean outer = busy;
+        busy = true;
         try {
             seed();
         } catch (RuntimeException e) {
             jdbc.update("delete from companies where name = ?", DEMO_COMPANY);
             throw e;
+        } finally {
+            if (!outer) busy = false;
         }
     }
 

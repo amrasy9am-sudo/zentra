@@ -5,9 +5,14 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-/** Seeds the demo tenant in the background after start-up, so the health check passes straight away. */
+/**
+ * Keeps the public demo tidy without any outside cron: the tenant is seeded on first start, rebuilt when the
+ * instance wakes up and the data is more than a day old (free hosting sleeps when idle), and rebuilt at
+ * 3 am Malaysia time if the instance happens to be awake.
+ */
 @Component
 public class DemoSeeder {
     private static final Logger log = LoggerFactory.getLogger(DemoSeeder.class);
@@ -25,10 +30,21 @@ public class DemoSeeder {
         Thread.ofVirtual().name("demo-seed").start(() -> {
             try {
                 if (!demo.exists()) demo.seedSafely();
+                else if (demo.ageHours() >= 24) demo.reset();
                 else log.info("Demo tenant already present");
             } catch (Exception e) {
                 log.error("Demo seed failed", e);
             }
         });
+    }
+
+    @Scheduled(cron = "0 0 3 * * *", zone = "Asia/Kuala_Lumpur")
+    public void nightly() {
+        if (!enabled) return;
+        try {
+            demo.reset();
+        } catch (Exception e) {
+            log.error("Nightly demo reset failed", e);
+        }
     }
 }

@@ -120,7 +120,7 @@ export default function Landing() {
               ))}
             </ul>
             {err && <p className="mt-3 text-[13px] text-bad">{err}</p>}
-            <p className="mt-3 text-[12.5px] text-ink-3">No sign-up. The demo company is fictional and resets every night at 3 am.</p>
+            <p className="mt-3 text-[12.5px] text-ink-3">No sign-up. The demo company is fictional and resets itself every day, so feel free to lock payroll or approve leave.</p>
           </div>
 
           <div className="mt-10 flex flex-wrap gap-x-6 gap-y-2 text-[13.5px]">

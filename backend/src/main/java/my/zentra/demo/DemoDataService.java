@@ -90,6 +90,12 @@ public class DemoDataService {
         return n != null && n > 0;
     }
 
+    /** Hours since the demo company was created, or a large number when there is none. */
+    public long ageHours() {
+        java.sql.Timestamp t = jdbc.query("select created_at from companies where name = ?", rs -> rs.next() ? rs.getTimestamp(1) : null, DEMO_COMPANY);
+        return t == null ? Long.MAX_VALUE : java.time.Duration.between(t.toInstant(), Instant.now()).toHours();
+    }
+
     public synchronized void reset() {
         long t0 = System.currentTimeMillis();
         jdbc.update("delete from companies where name = ?", DEMO_COMPANY);

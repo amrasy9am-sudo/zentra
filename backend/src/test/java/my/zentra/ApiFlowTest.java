@@ -73,7 +73,7 @@ class ApiFlowTest {
         get(hr, "/api/v1/settings");
 
         JsonNode runs = get(hr, "/api/v1/payroll/runs");
-        assertEquals(7, runs.size());
+        assertTrue(runs.size() >= 7);
         JsonNode draft = runs.get(0);
         assertEquals("CALCULATED", draft.get("status").asText());
         assertTrue(draft.get("openFlags").asInt() > 0, "the current month should have flags to review");

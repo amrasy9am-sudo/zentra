@@ -19,7 +19,7 @@ export default function Departments() {
       <PageHeader title="Departments" sub={`${data.length} departments, ${total} people, RM ${Math.round(basic).toLocaleString("en-MY")} in monthly basic salary.`} />
       <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
         <Panel flush>
-          <table className="grid">
+          <table className="tbl">
             <thead>
               <tr>
                 <th>Department</th>

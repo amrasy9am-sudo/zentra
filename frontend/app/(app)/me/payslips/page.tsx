@@ -35,7 +35,7 @@ export default function MyPayslips() {
         {data.length === 0 ? (
           <Empty title="No payslips yet" />
         ) : (
-          <table className="grid">
+          <table className="tbl">
             <thead>
               <tr>
                 <th>Month</th>

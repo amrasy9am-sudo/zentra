@@ -51,11 +51,11 @@ body {
   outline-offset: 2px;
 }
 
-table.grid {
+table.tbl {
   width: 100%;
   border-collapse: collapse;
 }
-table.grid th {
+table.tbl th {
   text-align: left;
   font-weight: 500;
   color: var(--color-ink-3);
@@ -64,16 +64,16 @@ table.grid th {
   border-bottom: 1px solid var(--color-rule-2);
   white-space: nowrap;
 }
-table.grid td {
+table.tbl td {
   padding: 9px 12px;
   border-bottom: 1px solid var(--color-rule);
   vertical-align: middle;
 }
-table.grid tr.link:hover td {
+table.tbl tr.link:hover td {
   background: #fafbf8;
   cursor: pointer;
 }
-table.grid .r {
+table.tbl .r {
   text-align: right;
 }
 

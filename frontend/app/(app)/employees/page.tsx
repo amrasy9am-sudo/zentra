@@ -62,7 +62,7 @@ export default function People() {
           <Empty title="Nobody matches">Clear the search or pick another department.</Empty>
         ) : (
           <div className="overflow-x-auto">
-            <table className="grid">
+            <table className="tbl">
               <thead>
                 <tr>
                   <th>Name</th>

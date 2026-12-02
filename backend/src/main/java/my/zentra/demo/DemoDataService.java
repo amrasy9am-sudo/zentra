@@ -35,7 +35,7 @@ import java.time.*;
 import java.util.*;
 
 /**
- * Builds the Teraju Logistik demo tenant: 48 staff in five departments, six locked payroll months,
+ * Builds the Teraju Logistik demo tenant: 48 staff in five departments, locked payroll months from January,
  * a calculated draft for the current month with open flags, leave, attendance and helpdesk history.
  * Deterministic (fixed random seed) so the demo looks the same after every reset.
  */
@@ -296,12 +296,15 @@ public class DemoDataService {
             List<LeaveRequest> list = new ArrayList<>();
             for (Employee e : staff) {
                 int n = 1 + rnd.nextInt(3);
+                int alUsed = 0;
                 for (int i = 0; i < n; i++) {
                     YearMonth m = now.minusMonths(1 + rnd.nextInt(6));
                     LocalDate start = nextWorkday(m.atDay(1 + rnd.nextInt(Math.max(1, m.lengthOfMonth() - 5))));
                     if (start.isBefore(e.joinDate)) continue;
                     boolean sick = rnd.nextInt(3) == 0;
                     int days = sick ? 1 + rnd.nextInt(2) : 1 + rnd.nextInt(3);
+                    if (!sick && alUsed + days > 4) continue; // leave room so demo users can still apply
+                    if (!sick) alUsed += days;
                     list.add(leave(e, typeId.get(sick ? "MC" : "AL"), start, days, "APPROVED", sick ? "Fever, MC attached" : pick(rnd, "Family matters", "Balik kampung", "Personal errand", "Short holiday", "Child's school event"), staff));
                 }
             }
@@ -316,8 +319,9 @@ public class DemoDataService {
             leaves.saveAll(list);
         });
 
-        // payroll: six locked months, then this month's draft
-        for (int back = 6; back >= 0; back--) {
+        // payroll: locked months from January (at least six, so year-to-date PCB is right), then this month's draft
+        int history = Math.max(6, now.getMonthValue() - 1);
+        for (int back = history; back >= 0; back--) {
             YearMonth m = now.minusMonths(back);
             final YearMonth month = m;
             tx.executeWithoutResult(s -> {

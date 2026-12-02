@@ -48,7 +48,7 @@ export default function Helpdesk() {
           <Empty title="The queue is clear" />
         ) : (
           <div className="overflow-x-auto">
-            <table className="grid">
+            <table className="tbl">
               <thead>
                 <tr>
                   <th>Ticket</th>

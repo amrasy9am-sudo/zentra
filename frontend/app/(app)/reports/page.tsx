@@ -36,7 +36,7 @@ export default function Reports() {
       />
       <Panel title="Payroll register" flush className="mb-6">
         <div className="overflow-x-auto">
-          <table className="grid text-[13px]">
+          <table className="tbl text-[13px]">
             <thead>
               <tr>
                 <th>Month</th>

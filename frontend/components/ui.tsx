@@ -114,7 +114,7 @@ type BtnProps = {
 };
 
 export function Button({ children, onClick, href, variant = "secondary", disabled, type = "button", busy, small }: BtnProps) {
-  const base = `inline-flex items-center justify-center gap-2 rounded-[5px] border font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${small ? "h-7 px-2.5 text-[12.5px]" : "h-9 px-3.5 text-[13.5px]"}`;
+  const base = `inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[5px] border font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${small ? "h-7 px-2.5 text-[12.5px]" : "h-9 px-3.5 text-[13.5px]"}`;
   const v = {
     primary: "border-navy bg-navy text-white hover:bg-navy-ink",
     secondary: "border-rule-2 bg-paper text-ink hover:border-ink-3",

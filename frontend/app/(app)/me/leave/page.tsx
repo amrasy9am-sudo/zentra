@@ -61,7 +61,7 @@ export default function MyLeave() {
     <>
       <PageHeader title="My leave" sub="Entitlements follow the Employment Act and rise with years of service." />
       <div className="mb-6 overflow-x-auto rounded-[6px] border border-rule bg-paper">
-        <table className="grid">
+        <table className="tbl">
           <thead>
             <tr>
               <th>Type</th>
@@ -114,7 +114,7 @@ export default function MyLeave() {
           </form>
         </Panel>
         <Panel title="My requests" flush>
-          <table className="grid">
+          <table className="tbl">
             <thead>
               <tr>
                 <th>Type</th>

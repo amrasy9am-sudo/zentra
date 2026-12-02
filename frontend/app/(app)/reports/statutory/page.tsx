@@ -81,7 +81,7 @@ function Statutory() {
       </div>
       <Panel title="By employee" flush>
         <div className="overflow-x-auto">
-          <table className="grid text-[13px]">
+          <table className="tbl text-[13px]">
             <thead>
               <tr>
                 <th>No.</th>

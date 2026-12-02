@@ -84,7 +84,7 @@ export default function Dashboard() {
       <div className="grid gap-6 xl:grid-cols-[1.4fr_1fr]">
         <Panel title="Employer cost by month" actions={<span className="text-[12px] text-ink-3">Dashed: not locked yet</span>}>
           <CostTrend data={d.trend} />
-          <table className="grid mt-4 text-[13px]">
+          <table className="tbl mt-4 text-[13px]">
             <thead>
               <tr>
                 <th>Month</th>

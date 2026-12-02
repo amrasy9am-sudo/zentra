@@ -35,7 +35,7 @@ type Settings = {
   rules: Rule[];
 };
 
-const pct = (v: number) => `${(Number(v) * 100).toFixed(Number(v) * 100 % 1 ? 2 : 0)}%`;
+const pct = (v: number) => `${Math.round(Number(v) * 10000) / 100}%`;
 
 export default function SettingsPage() {
   const { data, error, reload } = useApi<Settings>("/settings");
@@ -62,7 +62,7 @@ export default function SettingsPage() {
       />
       <Panel title="Rule sets" flush className="mb-6">
         <div className="overflow-x-auto">
-          <table className="grid text-[13px]">
+          <table className="tbl text-[13px]">
             <thead>
               <tr>
                 <th></th>
@@ -96,7 +96,7 @@ export default function SettingsPage() {
       </Panel>
       <div className="grid gap-6 lg:grid-cols-2">
         <Panel title="PCB tax bands (LHDN computerised method)" flush>
-          <table className="grid text-[13px]">
+          <table className="tbl text-[13px]">
             <thead>
               <tr>
                 <th>Chargeable income, yearly</th>
@@ -108,7 +108,7 @@ export default function SettingsPage() {
             <tbody>
               {data.activeRules.taxBands.map((b) => (
                 <tr key={b.from}>
-                  <td className="num">{rm(b.from, 0)} – {b.to ? rm(b.to, 0) : "above"}</td>
+                  <td className="num">{b.to && Number(b.to) < 999_999_999 ? `${rm(b.from, 0)} – ${rm(b.to, 0)}` : `Above ${rm(b.from, 0)}`}</td>
                   <td className="r num">{pct(b.rate)}</td>
                   <td className="r num">{rm(b.bCategory1And3, 0)}</td>
                   <td className="r num">{rm(b.bCategory2, 0)}</td>
@@ -129,7 +129,7 @@ export default function SettingsPage() {
             </dl>
           </Panel>
           <Panel title="Leave types" flush>
-            <table className="grid text-[13px]">
+            <table className="tbl text-[13px]">
               <tbody>
                 {data.leaveTypes.map((l) => (
                   <tr key={l.id}>

@@ -8,7 +8,7 @@ import type { AttendanceDay } from "@/lib/leave";
 export function AttendanceTable({ rows, link = true }: { rows: AttendanceDay["rows"]; link?: boolean }) {
   return (
     <div className="overflow-x-auto">
-      <table className="grid">
+      <table className="tbl">
         <thead>
           <tr>
             <th>Employee</th>

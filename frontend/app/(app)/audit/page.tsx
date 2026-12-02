@@ -22,7 +22,7 @@ export default function Audit() {
     <>
       <PageHeader title="Audit log" sub="Every change to pay, people, leave and tickets, newest first. Entries cannot be edited or deleted." actions={<input className={`${inputCls} w-64`} placeholder="Filter by person, action or record" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Filter" />} />
       <Panel flush>
-        <table className="grid text-[13px]">
+        <table className="tbl text-[13px]">
           <thead>
             <tr>
               <th>When</th>

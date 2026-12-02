@@ -82,7 +82,7 @@ export default function PayrollRuns() {
           <Empty title="No payroll runs yet">Start this month’s run to calculate everyone’s pay.</Empty>
         ) : (
           <div className="overflow-x-auto">
-            <table className="grid">
+            <table className="tbl">
               <thead>
                 <tr>
                   <th>Month</th>

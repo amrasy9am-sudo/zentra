@@ -111,19 +111,21 @@ public class ReportController {
         List<Map<String, Object>> out = today.rows().stream().filter(r -> "ON_LEAVE".equals(r.status()))
                 .map(r -> Map.<String, Object>of("employeeId", r.employeeId(), "name", r.name(), "position", r.position())).toList();
 
+        java.time.format.DateTimeFormatter mf = java.time.format.DateTimeFormatter.ofPattern("MMMM yyyy", java.util.Locale.ENGLISH);
+        java.text.DecimalFormat rmf = new java.text.DecimalFormat("#,##0");
         List<Alert> alerts = new ArrayList<>();
-        if (current == null) alerts.add(new Alert("info", "Payroll for " + now + " has not started", "Create the run to calculate this month.", "/payroll"));
-        else if (current.openFlags > 0) alerts.add(new Alert("attention", current.openFlags + " payroll flag(s) need review", "Review before locking " + current.period + ".", "/payroll/" + current.id));
+        if (current == null) alerts.add(new Alert("info", "Payroll for " + now.format(mf) + " has not started", "Create the run to calculate this month.", "/payroll"));
+        else if (current.openFlags > 0) alerts.add(new Alert("attention", current.openFlags + " payroll flag(s) need review", "Review them before locking " + YearMonth.parse(current.period).format(mf) + ".", "/payroll/" + current.id));
         if (breaching > 0) alerts.add(new Alert("attention", breaching + " ticket(s) past SLA", "Reply or reassign to bring them back on track.", "/helpdesk"));
         var rule = StatutoryRules.forMonth(now);
         var nextRule = StatutoryRules.all().stream().filter(r -> r.effectiveFrom().isAfter(now)).findFirst().orElse(null);
         if (nextRule != null) {
-            alerts.add(new Alert("info", "Rule set " + nextRule.version() + " takes effect " + nextRule.effectiveFrom(),
-                    "Minimum wage RM" + nextRule.minimumWage().toPlainString() + ", SKBBK " + nextRule.skbbkRate().movePointRight(2).stripTrailingZeros().toPlainString() + "%. Payroll picks it up automatically.", "/settings"));
+            alerts.add(new Alert("info", "New statutory rates from " + nextRule.effectiveFrom().format(mf),
+                    "Rule set " + nextRule.version() + ": minimum wage RM" + rmf.format(nextRule.minimumWage()) + ", SKBBK " + nextRule.skbbkRate().movePointRight(2).stripTrailingZeros().toPlainString() + "%. Payroll switches over automatically.", "/settings"));
             long below = staff.stream().filter(e -> e.citizen && e.basicSalary.compareTo(nextRule.minimumWage()) < 0).count();
             if (below > 0 && nextRule.minimumWage().compareTo(rule.minimumWage()) > 0) {
                 alerts.add(new Alert("attention", below + " employee(s) below the upcoming minimum wage",
-                        "Basic pay under RM" + nextRule.minimumWage().toPlainString() + " from " + nextRule.effectiveFrom() + ".", "/employees"));
+                        "Their basic pay is under RM" + rmf.format(nextRule.minimumWage()) + ", the minimum from " + nextRule.effectiveFrom().format(mf) + ".", "/employees"));
             }
         }
 

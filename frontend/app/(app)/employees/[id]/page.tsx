@@ -112,7 +112,7 @@ export default function Profile() {
 
       {tab === "pay" && (
         <Panel flush>
-          <table className="grid text-[13px]">
+          <table className="tbl text-[13px]">
             <thead>
               <tr>
                 <th>Month</th>
@@ -145,7 +145,7 @@ export default function Profile() {
 
       {tab === "leave" && (
         <Panel title={`Leave balances, ${new Date().getFullYear()}`} flush>
-          <table className="grid">
+          <table className="tbl">
             <thead>
               <tr>
                 <th>Type</th>

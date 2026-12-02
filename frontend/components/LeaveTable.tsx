@@ -32,7 +32,7 @@ export function LeaveTable({ rows, onChanged, canDecide, showEmployee = true, se
   return (
     <>
       <div className="overflow-x-auto">
-        <table className="grid">
+        <table className="tbl">
           <thead>
             <tr>
               {showEmployee && <th>Employee</th>}

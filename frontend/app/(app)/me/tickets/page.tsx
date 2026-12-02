@@ -60,7 +60,7 @@ export default function AskHr() {
           ) : data.length === 0 ? (
             <Empty title="No questions yet" />
           ) : (
-            <table className="grid">
+            <table className="tbl">
               <thead>
                 <tr>
                   <th>Subject</th>

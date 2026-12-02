@@ -13,7 +13,8 @@ export const metadata: Metadata = {
     "Payroll and HR for Malaysian SMEs. EPF, SOCSO, EIS, SKBBK and PCB computed and explained line by line, with leave, attendance and an HR helpdesk.",
   openGraph: {
     title: "ZENTRA — Payroll that shows its working",
-    description: "Live demo of a payroll and HR system for Malaysian SMEs. Sign in as HR admin, manager or employee.",
+    description:
+      "Live demo of a payroll and HR system for Malaysian SMEs: EPF, SOCSO, EIS, SKBBK and PCB explained step by step. Sign in as HR admin, manager or employee, no sign-up.",
     url: "https://zentra-hr.vercel.app",
     siteName: "ZENTRA",
     type: "website",

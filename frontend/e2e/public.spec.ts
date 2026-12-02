@@ -43,11 +43,11 @@ test("salary calculator matches the payroll engine and reacts to every input", a
   await page.goto("/calculator");
   await page.getByLabel("Basic salary (RM)").fill("4500");
   await page.getByLabel("Fixed allowance (RM)").fill("300");
-  await page.getByLabel("Month").fill("2026-01");
+  await page.getByLabel("Month", { exact: true }).fill("2026-01");
   // January 2026, single, RM4,800 gross: PCB 98.00, take-home 4,140.75 (see PayrollEngineTest)
   await expect(page.getByText("RM 98.00")).toBeVisible();
   await expect(page.getByText("RM 4,140.75")).toBeVisible();
-  await page.getByLabel("Month").fill("2026-12");
+  await page.getByLabel("Month", { exact: true }).fill("2026-12");
   await expect(page.getByText("SKBBK 35.65")).toBeVisible();
   await page.getByLabel("Opted out of LINDUNG 24 Jam").check();
   await expect(page.getByText("SKBBK 0.00")).toBeVisible();

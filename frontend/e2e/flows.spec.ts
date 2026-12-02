@@ -14,11 +14,10 @@ test("HR reviews every payroll flag and locks the month", async ({ page }) => {
   await expect(lockButton).toBeDisabled();
 
   // clear the flags one by one
-  for (let i = 0; i < 60; i++) {
-    const next = page.getByRole("button", { name: "Mark reviewed" }).first();
-    if ((await page.getByRole("button", { name: "Mark reviewed" }).count()) === 0) break;
-    await next.click();
-    await expect(next).not.toBeVisible({ timeout: 15_000 }).catch(() => undefined);
+  const buttons = page.getByRole("button", { name: "Mark reviewed" });
+  for (let left = await buttons.count(); left > 0; left--) {
+    await buttons.first().click();
+    await expect(buttons).toHaveCount(left - 1);
   }
   await expect(page.getByText("Every flag has been reviewed")).toBeVisible();
   await expect(lockButton).toBeEnabled();
@@ -57,8 +56,8 @@ test("employee applies for leave, manager approves, employee sees it", async ({ 
   d.setDate(d.getDate() + 21);
   while (d.getDay() !== 3) d.setDate(d.getDate() + 1);
   const day = d.toISOString().slice(0, 10);
-  await page.getByLabel("From").fill(day);
-  await page.getByLabel("Reason").fill("Dental appointment");
+  await page.getByLabel("From", { exact: true }).fill(day);
+  await page.getByLabel("Reason", { exact: true }).fill("Dental appointment");
   await expect(page.getByText(/1 working day/)).toBeVisible();
   await page.getByRole("button", { name: "Send request" }).click();
   await expect(page.getByText("Sent to your manager.")).toBeVisible();
@@ -77,19 +76,21 @@ test("employee applies for leave, manager approves, employee sees it", async ({ 
   check();
 });
 
-test("manager rejects with a reason and the employee sees it", async ({ page }) => {
+test("manager has to give a reason to reject, and the reason is shown on the request", async ({ page }) => {
   const check = watchErrors(page);
   await signIn(page, "MANAGER");
   await page.goto("/leave");
-  const row = page.getByRole("row").filter({ hasText: "Goh Boon Kiat" }).first();
+  const row = page.getByRole("row").filter({ has: page.getByRole("button", { name: "Reject" }) }).first();
+  const who = (await row.getByRole("cell").first().innerText()).trim();
   await row.getByRole("button", { name: "Reject" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("button", { name: "Reject request" })).toBeDisabled();
   await dialog.getByRole("textbox").fill("Short-staffed that week, please pick another day");
   await dialog.getByRole("button", { name: "Reject request" }).click();
-  await expect(page.getByText(/Rejected Goh/)).toBeVisible();
+  await expect(page.getByText(new RegExp(`Rejected ${who.split(" ")[0]}`))).toBeVisible();
   await page.getByRole("tab", { name: /All/ }).click();
-  await expect(page.getByText("Short-staffed that week, please pick another day")).toBeVisible();
+  const rejected = page.getByRole("row").filter({ hasText: who }).filter({ hasText: "Rejected" }).first();
+  await expect(rejected.getByText("Short-staffed that week, please pick another day")).toBeVisible();
   check();
 });
 
@@ -98,8 +99,8 @@ test("employee asks HR, HR replies and resolves, employee sees the reply", async
   await signIn(page, "EMPLOYEE");
   await page.goto("/me/tickets");
   await page.getByLabel("About").selectOption({ label: "Payroll and payslips" });
-  await page.getByLabel("Subject").fill("EPF amount question");
-  await page.getByLabel("Details").fill("Why is my EPF RM495 this month?");
+  await page.getByLabel("Subject", { exact: true }).fill("EPF amount question");
+  await page.getByLabel("Details", { exact: true }).fill("Why is my EPF RM495 this month?");
   await page.getByRole("button", { name: "Send to HR" }).click();
   await expect(page).toHaveURL(/\/helpdesk\/\d+$/);
   const url = page.url();
@@ -133,7 +134,7 @@ test("HR adds an employee, changes the salary and records a LINDUNG 24 Jam opt-o
   await page.getByLabel("Full name as in IC").fill("Nur Iman binti Test");
   await page.getByLabel("IC number").fill("990412-10-5522");
   await expect(page.getByText("Date of birth 1999-04-12")).toBeVisible();
-  await page.getByLabel("Position").fill("Payroll Clerk");
+  await page.getByLabel("Position", { exact: true }).fill("Payroll Clerk");
   await page.getByLabel("Department").selectOption({ label: "Finance" });
   await page.getByLabel("Basic salary (RM)").fill("1500");
   await page.getByRole("button", { name: "Add employee" }).click();
@@ -148,7 +149,7 @@ test("HR adds an employee, changes the salary and records a LINDUNG 24 Jam opt-o
   await page.getByLabel("New basic salary (RM)").fill("2900");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("Basic salary updated")).toBeVisible();
-  await expect(page.getByText("2,900.00")).toBeVisible();
+  await expect(page.getByText("2,900.00").first()).toBeVisible();
 
   await page.getByRole("button", { name: "Record opt-out" }).click();
   await expect(page.getByText(/opted out of LINDUNG 24 Jam/)).toBeVisible();

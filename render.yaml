@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: zentra-api
+    runtime: docker
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    region: singapore
+    plan: free
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: SPRING_DATASOURCE_URL
+        sync: false
+      - key: SPRING_DATASOURCE_USERNAME
+        sync: false
+      - key: SPRING_DATASOURCE_PASSWORD
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DEMO_RESET_KEY
+        generateValue: true
+      - key: CORS_ORIGINS
+        sync: false
+      - key: SEED_DEMO
+        value: "true"

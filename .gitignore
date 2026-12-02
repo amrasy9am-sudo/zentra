@@ -1,0 +1,10 @@
+target/
+node_modules/
+.next/
+.env
+.env.*
+!.env.example
+*.iml
+.idea/
+.DS_Store
+.vercel

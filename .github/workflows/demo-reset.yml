@@ -1,0 +1,20 @@
+name: Nightly demo reset
+
+on:
+  schedule:
+    - cron: "0 19 * * *"   # 03:00 Malaysia time
+  workflow_dispatch:
+
+jobs:
+  reset:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Wake the API (free instances sleep after 15 minutes)
+        run: |
+          for i in $(seq 1 20); do
+            curl -fsS "${{ secrets.API_URL }}/actuator/health" && break
+            sleep 15
+          done
+      - name: Rebuild the demo tenant
+        run: |
+          curl -fsS -X POST -H "X-Demo-Reset-Key: ${{ secrets.DEMO_RESET_KEY }}" "${{ secrets.API_URL }}/api/v1/public/demo/reset"

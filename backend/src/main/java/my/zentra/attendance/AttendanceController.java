@@ -35,7 +35,7 @@ public class AttendanceController {
                       String status, Double hours, String location) {
     }
 
-    public record Day(LocalDate date, int present, int late, int onLeave, int absent, int headcount, List<Row> rows) {
+    public record Day(LocalDate date, int present, int late, int onLeave, int absent, int headcount, boolean noRecords, List<Row> rows) {
     }
 
     /** One row per active employee for a day: present, late, on leave, absent or not yet in. */
@@ -54,6 +54,9 @@ public class AttendanceController {
         Set<Long> onLeave = leaves.findByCompanyIdAndStartDateLessThanEqualAndEndDateGreaterThanEqual(u.companyId(), d, d).stream()
                 .filter(l -> "APPROVED".equals(l.status)).map(l -> l.employeeId).collect(Collectors.toSet());
         boolean past = d.isBefore(Time.today()) || (d.equals(Time.today()) && LocalTime.now(Time.MYT).isAfter(LocalTime.of(12, 0)));
+        // A past workday with no clock-ins from anyone means attendance was not being recorded
+        // (before go-live, a system outage or a public holiday), not that the whole company stayed home.
+        boolean noRecords = past && Time.isWorkday(d) && byEmp.isEmpty();
         List<Row> rows = new ArrayList<>();
         int present = 0, late = 0, leave = 0, absent = 0;
         for (Employee e : staff) {
@@ -69,6 +72,8 @@ public class AttendanceController {
                 if (isLate) late++;
             } else if (!Time.isWorkday(d)) {
                 status = "REST_DAY";
+            } else if (noRecords) {
+                status = "NO_RECORD";
             } else {
                 status = past ? "ABSENT" : "NOT_IN";
                 if (past) absent++;
@@ -76,7 +81,7 @@ public class AttendanceController {
             Double hours = l != null && l.clockIn != null && l.clockOut != null ? Math.round(Duration.between(l.clockIn, l.clockOut).toMinutes() / 6.0) / 10.0 : null;
             rows.add(new Row(e.id, e.fullName, e.departmentId, e.position, l == null ? null : l.clockIn, l == null ? null : l.clockOut, status, hours, l == null ? null : l.location));
         }
-        return new Day(d, present, late, leave, absent, staff.size(), rows);
+        return new Day(d, present, late, leave, absent, staff.size(), noRecords, rows);
     }
 
     public record ClockBody(String location) {

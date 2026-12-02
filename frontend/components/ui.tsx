@@ -87,6 +87,7 @@ const STATUS: Record<string, [Tone, string]> = {
   ABSENT: ["bad", "Absent"],
   NOT_IN: ["neutral", "Not in yet"],
   REST_DAY: ["muted", "Rest day"],
+  NO_RECORD: ["muted", "No record"],
   ON_TRACK: ["neutral", "On track"],
   AT_RISK: ["mark", "At risk"],
   BREACHED: ["bad", "Past SLA"],

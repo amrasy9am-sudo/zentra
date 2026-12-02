@@ -42,6 +42,8 @@ import java.util.*;
 @Service
 public class DemoDataService {
     public static final String DEMO_COMPANY = "Teraju Logistik Sdn Bhd";
+    /** How far back the demo has clock-in history; the attendance date picker stops here. */
+    public static final int ATTENDANCE_DAYS = 90;
     private static final Logger log = LoggerFactory.getLogger(DemoDataService.class);
 
     private final CompanyRepository companies;
@@ -358,7 +360,7 @@ public class DemoDataService {
             }
         }
 
-        // attendance: last ten working days and this morning
+        // attendance: the last 90 days and this morning
         tx.executeWithoutResult(s -> {
             List<AttendanceLog> list = new ArrayList<>();
             Set<String> onLeave = new HashSet<>();
@@ -366,7 +368,7 @@ public class DemoDataService {
                 if (!"APPROVED".equals(l.status)) continue;
                 for (LocalDate d = l.startDate; !d.isAfter(l.endDate); d = d.plusDays(1)) onLeave.add(l.employeeId + ":" + d);
             }
-            LocalDate d = today.minusDays(14);
+            LocalDate d = today.minusDays(ATTENDANCE_DAYS);
             LocalTime nowTime = LocalTime.now(Time.MYT);
             while (!d.isAfter(today)) {
                 if (Time.isWorkday(d)) {
@@ -389,7 +391,17 @@ public class DemoDataService {
                 }
                 d = d.plusDays(1);
             }
-            attendance.saveAll(list);
+            // plain JDBC batch: identity keys stop Hibernate from batching ~3,000 inserts
+            jdbc.batchUpdate("insert into attendance_logs (company_id, employee_id, work_date, clock_in, clock_out, source, location) values (?,?,?,?,?,?,?)",
+                    list, 500, (ps, a) -> {
+                        ps.setLong(1, a.companyId);
+                        ps.setLong(2, a.employeeId);
+                        ps.setObject(3, a.workDate);
+                        ps.setTimestamp(4, java.sql.Timestamp.from(a.clockIn));
+                        ps.setTimestamp(5, a.clockOut == null ? null : java.sql.Timestamp.from(a.clockOut));
+                        ps.setString(6, a.source);
+                        ps.setString(7, a.location);
+                    });
         });
 
         // helpdesk history

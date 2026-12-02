@@ -26,5 +26,6 @@ export type AttendanceDay = {
   onLeave: number;
   absent: number;
   headcount: number;
+  noRecords: boolean;
   rows: { employeeId: number; name: string; departmentId: number; position: string; clockIn: string | null; clockOut: string | null; status: string; hours: number | null; location: string | null }[];
 };

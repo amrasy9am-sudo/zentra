@@ -9,6 +9,8 @@ import type { AttendanceDay } from "@/lib/leave";
 
 export default function Attendance() {
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kuala_Lumpur" });
+  // the demo keeps 90 days of clock-in history
+  const earliest = new Date(Date.now() - 90 * 86400000).toLocaleDateString("en-CA", { timeZone: "Asia/Kuala_Lumpur" });
   const [day, setDay] = useState(today);
   const [tab, setTab] = useState("all");
   const { data, error, reload } = useApi<AttendanceDay>(`/attendance/day?date=${day}`);
@@ -25,19 +27,25 @@ export default function Attendance() {
       <PageHeader
         title="Attendance"
         sub={`Clock-ins for ${date(day)}. Late means after 9:15 am.`}
-        actions={<input type="date" className={`${inputCls} w-44`} value={day} max={today} onChange={(e) => setDay(e.target.value)} aria-label="Day" />}
+        actions={<input type="date" className={`${inputCls} w-44`} value={day} min={earliest} max={today} onChange={(e) => setDay(e.target.value)} aria-label="Day" />}
       />
       {error && <ErrorNote msg={error} retry={reload} />}
       {!data ? (
         <Loading />
       ) : (
         <>
+          {data.noRecords && (
+            <div className="mb-6 rounded-[6px] border border-rule bg-paper px-4 py-3 text-[13.5px] text-ink-2">
+              Nobody clocked in on this day, so ZENTRA shows it as having no attendance record rather than marking {data.headcount} people absent. That usually
+              means a public holiday or a day before clock-in was in use. The demo keeps 90 days of history.
+            </div>
+          )}
           <KpiStrip
             items={[
               { label: "Clocked in", value: `${data.present}/${data.headcount}` },
               { label: "Late", value: data.late, attention: data.late > 0 },
               { label: "On leave", value: data.onLeave },
-              { label: "Absent without leave", value: data.absent, attention: data.absent > 0 },
+              { label: "Absent without leave", value: data.noRecords ? "—" : data.absent, attention: !data.noRecords && data.absent > 0 },
             ]}
           />
           <Tabs

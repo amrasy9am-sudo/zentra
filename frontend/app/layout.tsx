@@ -17,7 +17,7 @@ export const metadata: Metadata = {
       "Live demo of a payroll and HR system for Malaysian SMEs: EPF, SOCSO, EIS, SKBBK and PCB explained step by step. Sign in as HR admin, manager or employee, no sign-up.",
     url: "https://zentra-hr.vercel.app",
     siteName: "ZENTRA",
-    images: [{ url: "/zentra-preview.png", width: 1200, height: 627, alt: "A ZENTRA payslip next to the eleven-step calculation of EPF, SOCSO, EIS, SKBBK and PCB" }],
+    images: [{ url: "/zentra-preview-v2.png", width: 1200, height: 627, alt: "The ZENTRA HR overview: headcount, employer cost, payroll flags, leave approvals and the day's inbox" }],
     type: "website",
   },
 };

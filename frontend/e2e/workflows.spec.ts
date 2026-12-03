@@ -12,6 +12,9 @@ test("Ctrl+K jumps to pages, tasks and people", async ({ page }) => {
   const check = watchErrors(page);
   await signIn(page, "HR_ADMIN");
   await page.goto("/dashboard");
+  // the shortcut is wired up once the page is interactive
+  await expect(page.locator("h1")).toHaveText("Overview");
+  await page.waitForLoadState("networkidle");
   await page.keyboard.press("Control+k");
   const box = page.getByRole("combobox", { name: "Search" });
   await expect(box).toBeFocused();

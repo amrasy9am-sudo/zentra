@@ -168,7 +168,7 @@ export default function Landing() {
       <footer className="border-t border-rule">
         <div className="mx-auto flex max-w-[1180px] flex-wrap justify-between gap-2 px-5 py-5 text-[12.5px] text-ink-3 sm:px-8">
           <span>Built by Mohamad Amirul Asyraf. Spring Boot 3, Java 21, PostgreSQL, Next.js.</span>
-          <span>Figures follow the 2026 KWSP, PERKESO and LHDN schedules. Not tax advice.</span>
+          <span>Figures follow the 2026 EPF, SOCSO and LHDN schedules. Not tax advice.</span>
         </div>
       </footer>
     </div>

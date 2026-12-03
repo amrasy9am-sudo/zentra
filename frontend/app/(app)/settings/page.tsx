@@ -49,7 +49,7 @@ export default function SettingsPage() {
     ["SOCSO employee / employer", (r) => `${pct(r.socsoEmployeeRate)} / ${pct(r.socsoEmployerRate)}`],
     ["EIS, each side", (r) => pct(r.eisRate)],
     ["SKBBK (LINDUNG 24 Jam), employee", (r) => (Number(r.skbbkRate) ? pct(r.skbbkRate) : "not in force")],
-    ["PERKESO wage ceiling", (r) => `RM ${rm(r.socsoCeiling, 0)}`],
+    ["SOCSO wage ceiling", (r) => `RM ${rm(r.socsoCeiling, 0)}`],
     ["HRD Corp levy", (r) => pct(r.hrdLevyRate)],
     ["Minimum wage", (r) => `RM ${rm(r.minimumWage, 0)}`],
     ["Reliefs: self / spouse / child", (r) => `${rm(r.individualRelief, 0)} / ${rm(r.spouseRelief, 0)} / ${rm(r.childRelief, 0)}`],
@@ -122,8 +122,8 @@ export default function SettingsPage() {
             <dl className="grid grid-cols-[140px_1fr] gap-y-1.5 text-[13.5px]">
               <dt className="text-ink-3">Company</dt><dd>{c.name}</dd>
               <dt className="text-ink-3">SSM</dt><dd className="num">{c.ssmNo}</dd>
-              <dt className="text-ink-3">KWSP employer no.</dt><dd className="num">{c.epfNo}</dd>
-              <dt className="text-ink-3">PERKESO code</dt><dd className="num">{c.socsoCode}</dd>
+              <dt className="text-ink-3">EPF employer no.</dt><dd className="num">{c.epfNo}</dd>
+              <dt className="text-ink-3">SOCSO employer code</dt><dd className="num">{c.socsoCode}</dd>
               <dt className="text-ink-3">LHDN employer no.</dt><dd className="num">{c.lhdnNo}</dd>
               <dt className="text-ink-3">Pay day</dt><dd>{c.payDay}th of each month</dd>
             </dl>

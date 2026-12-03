@@ -51,7 +51,7 @@ public class PayslipPdf {
         head.setWidthPercentage(100);
         PdfPCell left = cell(null, Rectangle.NO_BORDER);
         left.addElement(new Paragraph(c.name, title));
-        left.addElement(new Paragraph("SSM " + nz(c.ssmNo) + "   EPF " + nz(c.epfNo) + "   PERKESO " + nz(c.socsoCode) + "   LHDN " + nz(c.lhdnNo), small));
+        left.addElement(new Paragraph("SSM " + nz(c.ssmNo) + "   EPF " + nz(c.epfNo) + "   SOCSO " + nz(c.socsoCode) + "   LHDN " + nz(c.lhdnNo), small));
         head.addCell(left);
         PdfPCell right = cell(null, Rectangle.NO_BORDER);
         Paragraph pr = new Paragraph("Payslip for " + month, h);

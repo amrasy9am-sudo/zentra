@@ -83,3 +83,8 @@ table.tbl .r {
     animation: none !important;
   }
 }
+
+/* grid children may shrink below their content width, so one wide table never widens the whole page */
+.grid > * {
+  min-width: 0;
+}

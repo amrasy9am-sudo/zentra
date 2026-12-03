@@ -365,7 +365,7 @@ public class DemoDataService {
                     int days = sick ? 1 + rnd.nextInt(2) : 1 + rnd.nextInt(3);
                     if (!sick && alUsed + days > 4) continue; // leave room so demo users can still apply
                     if (!sick) alUsed += days;
-                    list.add(leave(e, typeId.get(sick ? "MC" : "AL"), start, days, "APPROVED", sick ? "Fever, MC attached" : pick(rnd, "Family matters", "Balik kampung", "Personal errand", "Short holiday", "Child's school event"), staff));
+                    list.add(leave(e, typeId.get(sick ? "MC" : "AL"), start, days, "APPROVED", sick ? "Fever, MC attached" : pick(rnd, "Family matters", "Trip back to hometown", "Personal errand", "Short holiday", "Child's school event"), staff));
                 }
             }
             LocalDate t = nextWorkday(today);
@@ -477,7 +477,7 @@ public class DemoDataService {
                             "Hi, I did 6 hours OT on the 14th and 15th but my payslip only shows the basic. Can you check?",
                             "Thanks Daniel. Your supervisor submitted the OT after the cut-off, so it will be paid with this month's run. I've added it to the draft."},
                     {"Mohd Rizal bin Hamid", "Letters and documents", "Confirmation of employment letter for bank loan", "NORMAL", "IN_PROGRESS", 6, 2,
-                            "Saya perlukan surat pengesahan majikan untuk pinjaman perumahan. Bank minta dalam minggu ini.", null},
+                            "I need an employer confirmation letter for my housing loan. The bank wants it this week.", null},
                     {"Nurul Ain binti Jaafar", "Leave and attendance", "Clock-in not recorded on Monday", "NORMAL", "OPEN", 3, 0,
                             "The scanner at the warehouse was down on Monday morning so my clock-in did not go through. I came in at 8.40.", null},
                     {"Priya a/p Subramaniam", "Claims and benefits", "Mileage claim for client visits", "LOW", "RESOLVED", 120, 1,
@@ -492,10 +492,10 @@ public class DemoDataService {
                             "My EDD is in March. Can I start maternity leave two weeks before?",
                             "Yes. You are entitled to 98 days, and you can start up to 30 days before the expected date of delivery. Let me know the date you prefer."},
                     {"Saravanan a/l Raju", "Payroll and payslips", "EPF statement does not match payslip", "HIGH", "IN_PROGRESS", 26, 1,
-                            "My KWSP i-Akaun shows less than my payslip for September.", null},
+                            "My EPF i-Akaun shows less than my payslip for September.", null},
                     {"Wong Jia Hui", "Letters and documents", "EA form for last year", "LOW", "CLOSED", 400, 2,
                             "Can I get a copy of my EA form for last year? I lost the email.",
-                            "You can now download it yourself any time: Your space, Documents, Borang EA. Closing this one."},
+                            "You can now download it yourself any time: Your space, Documents, Form EA. Closing this one."},
                     {"Syafiq bin Ramli", "Claims and benefits", "Dental claim limit", "LOW", "OPEN", 1, 0,
                             "What is the yearly limit for dental claims?", null}};
             for (Object[] r : rows) {
@@ -524,7 +524,7 @@ public class DemoDataService {
                     msg(t, agent, "HR_ADMIN", (String) r[8], false, t.firstResponseAt);
                 }
                 if ("IN_PROGRESS".equals(t.status)) {
-                    msg(t, "Aina Sofea binti Rahman", "HR_ADMIN", "Internal: checking against the KWSP Borang A submitted for that month.", true, created.plusSeconds(3600));
+                    msg(t, "Aina Sofea binti Rahman", "HR_ADMIN", "Internal: checking against the EPF Form A submitted for that month.", true, created.plusSeconds(3600));
                 }
             }
         });
@@ -560,7 +560,7 @@ public class DemoDataService {
             if (e.position.contains("Sales") || e.position.contains("Account") || e.position.contains("Executive")) {
                 claim(e, "MILEAGE", d, "Client visits, Shah Alam and Klang", null, BigDecimal.valueOf(60 + rnd.nextInt(180)), "APPROVED", today);
             } else {
-                claim(e, rnd.nextBoolean() ? "TOLL_PARKING" : "MEDICAL", d, rnd.nextBoolean() ? "Parking at KLIA cargo" : "Klinik Mediviron, fever",
+                claim(e, rnd.nextBoolean() ? "TOLL_PARKING" : "MEDICAL", d, rnd.nextBoolean() ? "Parking at KLIA cargo" : "GP clinic visit, fever",
                         BigDecimal.valueOf(15 + rnd.nextInt(60)), null, "APPROVED", today);
             }
         }
@@ -593,7 +593,7 @@ public class DemoDataService {
                 {"Mohd Rizal bin Hamid", "TOLL_PARKING", 3, "Toll, Shah Alam to Port Klang and back", 38.40, null, "PENDING_MANAGER"},
                 {"Goh Boon Kiat", "MILEAGE", 5, "Site visit to the new Bukit Raja depot", null, 84.0, "PENDING_MANAGER"},
                 {"Nadia binti Abdullah", "MEALS", 6, "Lunch with Sinar Logistics, route review", 126.80, null, "PENDING_MANAGER"},
-                {"Daniel Lim Wei Jie", "MEDICAL", 8, "Klinik Kesihatan Seksyen 7, flu", 45.00, null, "PENDING_MANAGER"},
+                {"Daniel Lim Wei Jie", "MEDICAL", 8, "Section 7 health clinic, flu", 45.00, null, "PENDING_MANAGER"},
                 {"Priya a/p Subramaniam", "MILEAGE", 4, "Client visits in Klang", null, 132.0, "PENDING_HR"},
                 {"Farid bin Azman", "MEALS", 9, "Dinner with Hup Seng purchasing team", 168.50, null, "PENDING_HR"},
                 {"Lee Chong Wei", "PHONE", 12, "Mobile bill, November (work line)", 68.00, null, "PENDING_HR"},
@@ -624,10 +624,10 @@ public class DemoDataService {
                 announce(companyId, "Office closed on 11 and 25 December", """
                         The office and warehouse are closed on Friday 11 December (Sultan of Selangor's Birthday) and Friday 25 December (Christmas Day).
                         Anyone rostered on those days is paid overtime at three times the hourly rate.""", false, false, today.minusDays(5)),
-                announce(companyId, "Your 2026 Borang EA will be in ZENTRA", """
-                        Once December's payroll is locked, your Borang EA for 2026 will be ready under Documents. You can already open a draft to check the figures.""", false, false, today.minusDays(9)),
+                announce(companyId, "Your 2026 Form EA will be in ZENTRA", """
+                        Once December's payroll is locked, your Form EA for 2026 will be ready under Documents. You can already open a draft to check the figures.""", false, false, today.minusDays(9)),
                 announce(companyId, "LINDUNG 24 Jam is now voluntary", """
-                        Since 10 July 2026, Malaysian employees may choose whether to contribute to PERKESO's LINDUNG 24 Jam (SKBBK) scheme. It stays compulsory for non-Malaysian staff.
+                        Since 10 July 2026, Malaysian employees may choose whether to contribute to SOCSO's LINDUNG 24 Jam accident cover (SKBBK). It stays compulsory for non-Malaysian staff.
                         If you want to opt out, open a ticket under Ask HR. Please acknowledge that you have read this.""", true, false, today.minusDays(60))};
         List<Object[]> reads = new ArrayList<>();
         for (Employee e : staff) {
@@ -707,11 +707,11 @@ public class DemoDataService {
         com.lowagie.text.Font b = com.lowagie.text.FontFactory.getFont(com.lowagie.text.FontFactory.COURIER_BOLD, 10);
         com.lowagie.text.Font f = com.lowagie.text.FontFactory.getFont(com.lowagie.text.FontFactory.COURIER, 8.5f);
         String merchant = switch (c.category) {
-            case "TOLL_PARKING" -> "PLUS / PARKING (DEMO)";
-            case "MEDICAL" -> "KLINIK DEMO SDN BHD";
-            case "MEALS" -> "RESTORAN DEMO";
-            case "PHONE" -> "TELCO DEMO BERHAD";
-            default -> "KEDAI DEMO ENTERPRISE";
+            case "TOLL_PARKING" -> "TOLL AND PARKING (DEMO)";
+            case "MEDICAL" -> "DEMO CLINIC";
+            case "MEALS" -> "DEMO RESTAURANT";
+            case "PHONE" -> "DEMO MOBILE";
+            default -> "DEMO HARDWARE STORE";
         };
         doc.add(new com.lowagie.text.Paragraph(merchant, b));
         doc.add(new com.lowagie.text.Paragraph("Sample receipt for the ZENTRA demo\n--------------------------------", f));

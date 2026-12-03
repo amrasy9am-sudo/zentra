@@ -145,11 +145,11 @@ test("announcements: HR asks for an acknowledgement and sees who has read it", a
   check();
 });
 
-test("documents: Borang EA downloads, a bank letter is created and can be verified", async ({ page }) => {
+test("documents: Form EA downloads, a bank letter is created and can be verified", async ({ page }) => {
   const check = watchErrors(page);
   await signIn(page, "EMPLOYEE");
   await page.goto("/me/documents");
-  await expect(page.getByRole("heading", { name: /Borang EA \d{4}/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Form EA \d{4}/ })).toBeVisible();
   await expect(page.getByText("PCB deducted and paid to LHDN")).toBeVisible();
   const ea = await page.request.get(`/api/documents/ea/${today().slice(0, 4)}/pdf`);
   expect(ea.status()).toBe(200);

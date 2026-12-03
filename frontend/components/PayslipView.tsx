@@ -53,7 +53,7 @@ export function PayslipView({ d }: { d: PayslipDetail }) {
             <Line label="EPF" v={p.epfEe} />
             <Line label="SOCSO" v={p.socsoEe} />
             <Line label="EIS" v={p.eisEe} />
-            {Number(p.skbbkEe) > 0 && <Line label="SKBBK (Lindung 24 Jam)" v={p.skbbkEe} />}
+            {Number(p.skbbkEe) > 0 && <Line label="SKBBK (LINDUNG 24 Jam)" v={p.skbbkEe} />}
             <Line label="PCB / MTD" v={p.pcb} />
             {Number(p.zakat) > 0 && <Line label="Zakat" v={p.zakat} />}
             {deductions.map((i) => <Line key={i.code + i.label} label={i.label} v={Math.abs(i.amount)} />)}
@@ -92,7 +92,7 @@ export function PayslipView({ d }: { d: PayslipDetail }) {
       <Panel title="How this was calculated" actions={<span className="text-[12px] text-ink-3">Net <Money v={p.net} /></span>}>
         <Trace steps={d.trace} />
         <p className="mt-3 text-[12px] leading-relaxed text-ink-3">
-          EPF uses the Third Schedule wage bands. SOCSO, EIS and SKBBK use the PERKESO assumed wage, capped at RM6,000. PCB follows the LHDN
+          EPF uses the Third Schedule wage bands. SOCSO, EIS and SKBBK use the SOCSO assumed wage, capped at RM6,000. PCB follows the LHDN
           computerised method with year-to-date income and EPF.
         </p>
       </Panel>

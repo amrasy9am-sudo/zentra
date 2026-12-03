@@ -17,7 +17,7 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
-/** Borang EA and staff letters, in the same print style as the payslip. */
+/** Form EA and staff letters, in the same print style as the payslip. */
 @Component
 public class DocumentPdf {
     private static final Color NAVY = new Color(0x16, 0x30, 0x7A);
@@ -44,9 +44,8 @@ public class DocumentPdf {
         Document doc = new Document(PageSize.A4, 48, 48, 44, 44);
         PdfWriter.getInstance(doc, out);
         doc.open();
-        doc.add(new Paragraph("BORANG EA", title));
-        doc.add(new Paragraph("Penyata Saraan daripada Penggajian bagi tahun berakhir 31 Disember " + f.year()
-                + "  /  Statement of remuneration from employment for the year ended 31 December " + f.year(), body));
+        doc.add(new Paragraph("FORM EA", title));
+        doc.add(new Paragraph("Statement of remuneration from employment for the year ended 31 December " + f.year(), body));
         if (!f.complete()) {
             Paragraph d = new Paragraph("DRAFT: " + String.join(", ", f.draftMonths()) + " not yet locked. The final form is issued once December's payroll is locked, and by 28 February "
                     + (f.year() + 1) + " at the latest.", FontFactory.getFont(FontFactory.HELVETICA_BOLD, 8.5f, new Color(0xA2, 0x3B, 0x2A)));
@@ -82,9 +81,9 @@ public class DocumentPdf {
         doc.add(d);
 
         PdfPTable e = section("E  Contributions paid by the employee to approved funds");
-        row(e, "1", "EPF (KWSP), compulsory employee share", f.epf());
-        row(e, "2", "PERKESO: SOCSO and EIS, employee share", f.perkeso());
-        if (f.skbbk().signum() > 0) row(e, "", "PERKESO: LINDUNG 24 Jam (SKBBK), employee share", f.skbbk());
+        row(e, "1", "EPF, compulsory employee share", f.epf());
+        row(e, "2", "SOCSO and EIS, employee share", f.perkeso());
+        if (f.skbbk().signum() > 0) row(e, "", "SOCSO LINDUNG 24 Jam accident cover (SKBBK), employee share", f.skbbk());
         doc.add(e);
 
         PdfPTable g = section("F  Tax-exempt allowances and reimbursements (for information)");

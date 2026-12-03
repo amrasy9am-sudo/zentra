@@ -18,7 +18,7 @@ import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The workflows that replaced paper and chat: overtime, expense claims, announcements, Borang EA and letters, and the
+ * The workflows that replaced paper and chat: overtime, expense claims, announcements, Form EA and letters, and the
  * inbox that ties them together. Checked through the HTTP API against a real PostgreSQL.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
@@ -298,7 +298,7 @@ class WorkflowTest {
         assertEquals(403, call(emp, HttpMethod.GET, "/api/v1/announcements/" + id + "/readers", null).status());
     }
 
-    // ------------------------------------------------------------------ Borang EA and letters
+    // ------------------------------------------------------------------ Form EA and letters
 
     @Test
     @Order(30)
@@ -381,5 +381,61 @@ class WorkflowTest {
         assertFalse(e.get("counts").has("/leave"));
         assertFalse(e.get("counts").has("/claims"));
         for (JsonNode i : e.get("items")) assertFalse(i.get("href").asText().equals("/payroll"));
+    }
+
+    // ------------------------------------------------------------------ fixes from the QA pass
+
+    @Test
+    @Order(50)
+    void otherRolesGetA403BeforeTheirRequestBodyIsRead() throws Exception {
+        for (String t : new String[]{mgr, emp}) {
+            assertEquals(403, call(t, HttpMethod.POST, "/api/v1/employees", Map.of()).status());
+            assertEquals(403, call(t, HttpMethod.POST, "/api/v1/announcements", Map.of()).status());
+            assertEquals(403, call(t, HttpMethod.PATCH, "/api/v1/employees/1/salary", Map.of()).status());
+            assertEquals(403, call(t, HttpMethod.POST, "/api/v1/payroll/runs", Map.of()).status());
+        }
+        // everyone may still mark announcements as read
+        for (JsonNode a : get(emp, "/api/v1/announcements")) assertEquals(200, call(emp, HttpMethod.POST, "/api/v1/announcements/" + a.get("id").asLong() + "/read", null).status());
+    }
+
+    @Test
+    @Order(51)
+    void managersOnlyOpenProfilesInTheirOwnDepartment() throws Exception {
+        Set<Long> mine = new HashSet<>();
+        long colleague = -1;
+        for (JsonNode e : get(mgr, "/api/v1/employees")) {
+            mine.add(e.get("id").asLong());
+            if (!e.get("fullName").asText().startsWith("Hafiz") && !e.get("fullName").asText().startsWith("Daniel")) colleague = e.get("id").asLong();
+        }
+        int checked = 0;
+        for (JsonNode e : get(hr, "/api/v1/employees")) {
+            long id = e.get("id").asLong();
+            int status = call(mgr, HttpMethod.GET, "/api/v1/employees/" + id, null).status();
+            assertEquals(mine.contains(id) ? 200 : 403, status, e.get("fullName").asText());
+            checked++;
+        }
+        assertTrue(checked > 40);
+        assertEquals(403, call(emp, HttpMethod.GET, "/api/v1/employees/" + colleague, null).status(), "employees see only themselves");
+    }
+
+    @Test
+    @Order(52)
+    void theSamePersonCannotBeAddedTwice() throws Exception {
+        JsonNode existing = get(hr, "/api/v1/employees").get(0);
+        long dept = existing.get("departmentId").asLong();
+        Map<String, Object> base = new HashMap<>(Map.of("fullName", "QA Person", "email", "qa.person@example.com", "icNo", "990101-14-5531",
+                "position", "Clerk", "departmentId", dept, "joinDate", Time.today().toString(), "basicSalary", 2500, "citizen", true));
+        ok(hr, HttpMethod.POST, "/api/v1/employees", base);
+        Map<String, Object> sameIc = new HashMap<>(base);
+        sameIc.put("email", "other@example.com");
+        assertTrue(bad(400, hr, "/api/v1/employees", sameIc).contains("already exists"));
+        Map<String, Object> sameEmail = new HashMap<>(base);
+        sameEmail.put("icNo", "990101-14-5533");
+        assertTrue(bad(400, hr, "/api/v1/employees", sameEmail).contains("already used"));
+        Map<String, Object> noDept = new HashMap<>(base);
+        noDept.put("icNo", "990101-14-5535");
+        noDept.put("email", "x@example.com");
+        noDept.put("departmentId", 999999);
+        assertTrue(bad(400, hr, "/api/v1/employees", noDept).contains("department"));
     }
 }

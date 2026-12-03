@@ -1,7 +1,7 @@
 import { Money } from "./ui";
 import type { EaForm } from "@/lib/work";
 
-/** Borang EA figures as a readable table, with the same section letters as the form. */
+/** Form EA figures as a readable table, with the same section letters as the form. */
 export function EaView({ f }: { f: EaForm }) {
   const rows: [string, string, number][] = [
     ["B1(a)", "Salary and wages, including overtime", f.salary],

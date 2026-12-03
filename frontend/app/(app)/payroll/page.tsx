@@ -90,7 +90,7 @@ export default function PayrollRuns() {
                   <th className="r">People</th>
                   <th className="r">Gross</th>
                   <th className="r">EPF</th>
-                  <th className="r">PERKESO</th>
+                  <th className="r">SOCSO, EIS, SKBBK</th>
                   <th className="r">PCB</th>
                   <th className="r">Net paid</th>
                   <th className="r">Employer cost</th>

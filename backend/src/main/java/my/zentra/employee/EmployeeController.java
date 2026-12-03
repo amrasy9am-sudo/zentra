@@ -88,7 +88,12 @@ public class EmployeeController {
     public EmployeeDto get(@PathVariable Long id) {
         AuthUser u = Current.user();
         Employee e = employees.findByIdAndCompanyId(id, u.companyId()).orElseThrow(() -> ApiException.notFound("Employee"));
-        if (!u.isHr() && !u.isManager() && !Objects.equals(u.employeeId(), id)) throw ApiException.forbidden();
+        boolean self = Objects.equals(u.employeeId(), id);
+        if (!u.isHr() && !self) {
+            // a manager sees the people in their own department; nobody else sees other employees
+            Long myDept = u.employeeId() == null ? null : employees.findById(u.employeeId()).map(x -> x.departmentId).orElse(null);
+            if (!u.isManager() || !Objects.equals(myDept, e.departmentId)) throw ApiException.forbidden();
+        }
         return dto(e, deptMap(u.companyId()), u, true);
     }
 
@@ -107,6 +112,14 @@ public class EmployeeController {
         BigDecimal min = StatutoryRules.forMonth(Time.thisMonth()).minimumWage();
         if (r.basicSalary().compareTo(min) < 0) {
             throw ApiException.bad("Basic salary must be at least the minimum wage of RM" + min.toPlainString() + ".");
+        }
+        if (!deptMap(u.companyId()).containsKey(r.departmentId())) throw ApiException.bad("Choose a department.");
+        String ic = r.icNo().replace("-", "");
+        for (Employee x : employees.findByCompanyIdOrderByFullNameAsc(u.companyId())) {
+            if (ic.equals(x.icNo)) throw ApiException.bad("An employee with this IC number already exists: " + x.fullName + " (" + x.employeeNo + ").");
+            if (r.email() != null && !r.email().isBlank() && r.email().equalsIgnoreCase(x.email)) {
+                throw ApiException.bad("This email is already used by " + x.fullName + " (" + x.employeeNo + ").");
+            }
         }
         Employee e = new Employee();
         e.companyId = u.companyId();

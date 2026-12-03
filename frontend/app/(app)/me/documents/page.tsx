@@ -36,10 +36,10 @@ export default function MyDocuments() {
 
   return (
     <>
-      <PageHeader title="Documents" sub="Your Borang EA and letters, whenever you need them. No need to ask HR and wait." />
+      <PageHeader title="Documents" sub="Your Form EA and letters, whenever you need them. No need to ask HR and wait." />
       <div className="grid gap-6 lg:grid-cols-2">
         <Panel
-          title={`Borang EA ${eaYear}`}
+          title={`Form EA ${eaYear}`}
           actions={
             <select aria-label="Year" className="h-8 rounded-[5px] border border-rule-2 bg-paper px-2 text-[13px]" value={eaYear} onChange={(e) => setEaYear(Number(e.target.value))}>
               {[year, year - 1].map((y) => <option key={y}>{y}</option>)}

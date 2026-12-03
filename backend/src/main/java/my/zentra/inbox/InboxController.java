@@ -165,11 +165,11 @@ public class InboxController {
                 counts.merge("/employees", 1, Integer::sum);
             }
 
-            // Borang EA season
+            // Form EA season
             int mo = Time.today().getMonthValue();
             if (mo == 12 || mo <= 2) {
                 int year = mo == 12 ? Time.today().getYear() : Time.today().getYear() - 1;
-                items.add(new Item("ea", "info", "Borang EA " + year + " is due to staff by 28 February " + (year + 1),
+                items.add(new Item("ea", "info", "Form EA " + year + " is due to staff by 28 February " + (year + 1),
                         mo == 12 ? "Drafts are ready now; they become final when December payroll is locked." : "Check that everyone's form is final.",
                         "/documents", 0, now));
             }

@@ -226,8 +226,8 @@ export default function RunDetail() {
         }
       >
         <p className="text-ink-2">
-          Locking publishes {run.employeeCount} payslips to employees, gives each one a verification code, and freezes the figures used for KWSP,
-          PERKESO, LHDN and HRD Corp. It cannot be undone.
+          Locking publishes {run.employeeCount} payslips to employees, gives each one a verification code, and freezes the figures used for EPF,
+          SOCSO, LHDN and HRD Corp. It cannot be undone.
         </p>
         <label className="mt-4 block">
           <span className="mb-1 block text-[12.5px] text-ink-2">

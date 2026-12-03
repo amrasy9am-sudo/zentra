@@ -9,7 +9,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Reference cases checked by hand against the KWSP Third Schedule, PERKESO tables and the LHDN MTD formula. */
+/** Reference cases checked by hand against the EPF Third Schedule, SOCSO tables and the LHDN MTD formula. */
 class PayrollEngineTest {
 
     static BigDecimal bd(String s) {
@@ -105,7 +105,7 @@ class PayrollEngineTest {
 
     static final YearMonth DEC_2026 = YearMonth.of(2026, 12);
 
-    @org.junit.jupiter.params.ParameterizedTest(name = "PERKESO row for RM{0}: employer {1}, employee {2}, SKBBK {3}")
+    @org.junit.jupiter.params.ParameterizedTest(name = "SOCSO row for RM{0}: employer {1}, employee {2}, SKBBK {3}")
     @org.junit.jupiter.params.provider.CsvSource({
             // wage, employer, employee, SKBBK  (PERKESO Act 4 table incl. SKBBK, in force 1 June 2026)
             "1700.00, 28.85, 8.25, 12.35",
@@ -133,7 +133,7 @@ class PayrollEngineTest {
 
     @org.junit.jupiter.params.ParameterizedTest(name = "EPF for RM{0}: employee {1}, employer {2}")
     @org.junit.jupiter.params.provider.CsvSource({
-            // KWSP Third Schedule: RM20 bands to RM5,000, RM100 bands to RM20,000, amount rounded up to the ringgit
+            // EPF Third Schedule: RM20 bands to RM5,000, RM100 bands to RM20,000, amount rounded up to the ringgit
             "1700.00, 187.00, 221.00",
             "2501.00, 278.00, 328.00",
             "5000.00, 550.00, 650.00",

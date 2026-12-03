@@ -68,13 +68,13 @@ function Statutory() {
         actions={<Button onClick={csv}>Download CSV</Button>}
       />
       <div className="mb-6 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <Box title="KWSP (EPF)" refNo={`Employer no. ${data.employer.epfNo}`} due={due} total={Number(data.epf.employee) + Number(data.epf.employer)} body={[["Employee share", data.epf.employee], ["Employer share", data.epf.employer]]} />
+        <Box title="EPF" refNo={`Employer no. ${data.employer.epfNo}`} due={due} total={Number(data.epf.employee) + Number(data.epf.employer)} body={[["Employee share", data.epf.employee], ["Employer share", data.epf.employer]]} />
         <Box
-          title="PERKESO"
+          title="SOCSO and EIS"
           refNo={`Employer code ${data.employer.socsoCode}`}
           due={due}
           total={Number(p.socsoEmployee) + Number(p.socsoEmployer) + Number(p.eisEmployee) + Number(p.eisEmployer) + Number(p.skbbk)}
-          body={[["SOCSO employee", p.socsoEmployee], ["SOCSO employer", p.socsoEmployer], ["EIS employee", p.eisEmployee], ["EIS employer", p.eisEmployer], ["SKBBK", p.skbbk]]}
+          body={[["SOCSO employee", p.socsoEmployee], ["SOCSO employer", p.socsoEmployer], ["EIS employee", p.eisEmployee], ["EIS employer", p.eisEmployer], ["SKBBK (LINDUNG 24 Jam)", p.skbbk]]}
         />
         <Box title="LHDN (PCB / CP39)" refNo={`Employer no. ${data.employer.lhdnNo}`} due={due} total={Number(data.pcb.total)} body={[["Monthly tax deductions", data.pcb.total], ["Zakat (paid to the state)", data.pcb.zakat]]} />
         <Box title="HRD Corp" refNo="Levy at 1% of wages" due={due} total={Number(data.hrd.levy)} body={[["Levy", data.hrd.levy]]} />

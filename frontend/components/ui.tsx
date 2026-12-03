@@ -145,14 +145,15 @@ export function Button({ children, onClick, href, variant = "secondary", disable
 
 export function Panel({ title, actions, children, flush, className = "" }: { title?: ReactNode; actions?: ReactNode; children: ReactNode; flush?: boolean; className?: string }) {
   return (
-    <section className={`rounded-[6px] border border-rule bg-paper ${className}`}>
+    <section className={`min-w-0 rounded-[6px] border border-rule bg-paper ${className}`}>
       {(title || actions) && (
         <div className="flex items-center justify-between gap-3 border-b border-rule px-4 py-3">
           <h2 className="text-[14px] font-semibold text-ink">{title}</h2>
           {actions}
         </div>
       )}
-      <div className={flush ? "" : "p-4"}>{children}</div>
+      {/* wide tables scroll inside the panel instead of pushing the page sideways on a phone */}
+      <div className={`min-w-0 overflow-x-auto ${flush ? "" : "p-4"}`}>{children}</div>
     </section>
   );
 }

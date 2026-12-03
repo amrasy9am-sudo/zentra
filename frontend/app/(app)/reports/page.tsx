@@ -43,7 +43,7 @@ export default function Reports() {
                 <th className="r">People</th>
                 <th className="r">Gross</th>
                 <th className="r">EPF (both)</th>
-                <th className="r">PERKESO (both)</th>
+                <th className="r">SOCSO, EIS, SKBBK</th>
                 <th className="r">PCB</th>
                 <th className="r">HRD levy</th>
                 <th className="r">Net</th>

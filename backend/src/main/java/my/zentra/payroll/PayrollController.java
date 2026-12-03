@@ -171,7 +171,7 @@ public class PayrollController {
                 .contentType(MediaType.APPLICATION_PDF).body(bytes);
     }
 
-    /** Statutory summary for one period: the figures behind the KWSP, PERKESO, LHDN and HRD Corp submissions. */
+    /** Statutory summary for one period: the figures behind the EPF, SOCSO, LHDN and HRD Corp submissions. */
     @GetMapping("/reports/statutory")
     @PreAuthorize("hasRole('HR_ADMIN')")
     public Map<String, Object> statutory(@RequestParam String period) {

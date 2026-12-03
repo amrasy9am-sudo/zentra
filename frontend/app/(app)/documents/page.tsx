@@ -20,13 +20,13 @@ export default function Documents() {
     <>
       <PageHeader
         title="EA forms and letters"
-        sub="Borang EA is built from locked payslips, so there is nothing to type in February. Staff download their own; letters they generate are listed here."
+        sub="Form EA is built from locked payslips, so there is nothing to type in February. Staff download their own; letters they generate are listed here."
       />
       <KpiStrip
         items={[
-          { label: `Borang EA ${year}`, value: data.complete ? "Final" : "Draft", attention: !data.complete, note: data.complete ? "Every month is locked" : `Waiting for ${data.draftMonths.join(", ")} to be locked` },
+          { label: `Form EA ${year}`, value: data.complete ? "Final" : "Draft", attention: !data.complete, note: data.complete ? "Every month is locked" : `Waiting for ${data.draftMonths.join(", ")} to be locked` },
           { label: "Staff with income this year", value: data.employees, note: `Due to them by ${date(data.dueDate)}` },
-          { label: "Employment income paid", value: <Money v={data.gross} />, note: "For Borang E, section B" },
+          { label: "Employment income paid", value: <Money v={data.gross} />, note: "For Form E, section B" },
           { label: "PCB remitted", value: <Money v={data.pcb} />, note: "Should match the CP39 submissions" },
         ]}
       />

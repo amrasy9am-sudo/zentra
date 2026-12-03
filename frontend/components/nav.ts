@@ -66,7 +66,7 @@ export function actionsFor(role: string | null | undefined): Action[] {
     { label: "Apply for leave", href: "/me/leave", keywords: "cuti" },
     { label: "Log overtime", href: "/me/overtime", keywords: "ot" },
     { label: "Send an expense claim", href: "/me/claims", keywords: "tuntutan receipt" },
-    { label: "Download my Borang EA", href: "/me/documents", keywords: "ea tax cukai" },
+    { label: "Download my Form EA", href: "/me/documents", keywords: "ea tax cukai" },
     { label: "Get a confirmation letter for the bank", href: "/me/documents", keywords: "surat pengesahan loan" },
     { label: "Ask HR a question", href: "/me/tickets", keywords: "ticket" },
     { label: "Clock in or out", href: "/me", keywords: "attendance" },

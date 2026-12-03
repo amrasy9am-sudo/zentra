@@ -79,7 +79,7 @@ export default function MyHome() {
         <Button href="/me/leave">Apply for leave</Button>
         <Button href="/me/overtime">Log overtime</Button>
         <Button href="/me/claims">Send a claim</Button>
-        <Button href="/me/documents">Borang EA and letters</Button>
+        <Button href="/me/documents">Form EA and letters</Button>
         <Button href="/me/tickets">Ask HR</Button>
       </nav>
 

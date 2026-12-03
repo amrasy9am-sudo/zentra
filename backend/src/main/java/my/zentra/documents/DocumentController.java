@@ -35,7 +35,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 /**
- * Self-service documents. Borang EA is built from the year's payslips instead of being typed into Excel each February;
+ * Self-service documents. Form EA is built from the year's payslips instead of being typed into Excel each February;
  * confirmation letters are generated on request instead of waiting for HR to edit a Word template.
  */
 @RestController
@@ -67,7 +67,7 @@ public class DocumentController {
         this.audit = audit;
     }
 
-    // ------------------------------------------------------------------ Borang EA
+    // ------------------------------------------------------------------ Form EA
 
     /** EA figures for a year. Employees get their own; HR may pass employeeId. */
     @GetMapping("/api/v1/documents/ea/{year}")
@@ -89,7 +89,7 @@ public class DocumentController {
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + name + "\"").body(pdf.ea(f, c));
     }
 
-    /** One line per employee for HR: is everyone's EA ready, and what goes to LHDN in Borang E. */
+    /** One line per employee for HR: is everyone's EA ready, and what goes to LHDN in Form E. */
     @GetMapping("/api/v1/documents/ea/{year}/summary")
     public Map<String, Object> eaSummary(@PathVariable int year) {
         AuthUser u = Current.user();

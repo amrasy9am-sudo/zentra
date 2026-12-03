@@ -1,10 +1,10 @@
 name: Keep the demo awake
 
 # Render's free plan puts the API to sleep after 15 idle minutes, which makes the first sign-in wait up to a minute.
-# A light ping every 10 minutes keeps it awake. The liveness probe does not touch the database, so Neon can still idle.
+# A light ping every 10 minutes keeps it awake. Off-the-hour minutes, because GitHub drops many runs scheduled on round minutes. The liveness probe does not touch the database, so Neon can still idle.
 on:
   schedule:
-    - cron: "*/10 * * * *"
+    - cron: "7,17,27,37,47,57 * * * *"
   workflow_dispatch:
 
 jobs:

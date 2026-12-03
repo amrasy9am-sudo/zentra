@@ -3,6 +3,10 @@ package my.zentra.payroll;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import my.zentra.audit.AuditService;
+import my.zentra.claims.ExpenseClaim;
+import my.zentra.claims.ExpenseClaimRepository;
+import my.zentra.overtime.OvertimeRepository;
+import my.zentra.overtime.OvertimeRequest;
 import my.zentra.common.ApiException;
 import my.zentra.common.Current;
 import my.zentra.common.Time;
@@ -40,9 +44,11 @@ public class PayrollService {
     private final CompanyRepository companies;
     private final AuditService audit;
     private final ObjectMapper json;
+    private final OvertimeRepository overtime;
+    private final ExpenseClaimRepository claims;
 
     public PayrollService(PayrollRunRepository runs, PayslipRepository payslips, EmployeeRepository employees, SalaryItemRepository salaryItems,
-                          LeaveRequestRepository leaves, LeaveTypeRepository leaveTypes, CompanyRepository companies, AuditService audit, ObjectMapper json) {
+                          LeaveRequestRepository leaves, LeaveTypeRepository leaveTypes, CompanyRepository companies, AuditService audit, ObjectMapper json, OvertimeRepository overtime, ExpenseClaimRepository claims) {
         this.runs = runs;
         this.payslips = payslips;
         this.employees = employees;
@@ -52,6 +58,8 @@ public class PayrollService {
         this.companies = companies;
         this.audit = audit;
         this.json = json;
+        this.overtime = overtime;
+        this.claims = claims;
     }
 
     @Transactional
@@ -88,6 +96,17 @@ public class PayrollService {
         List<LeaveRequest> monthLeave = leaves.findByCompanyIdAndStartDateLessThanEqualAndEndDateGreaterThanEqual(companyId, last, first);
         Map<Long, List<SalaryItem>> itemsByEmployee = salaryItems.findByCompanyId(companyId).stream().collect(Collectors.groupingBy(i -> i.employeeId));
 
+        // approved overtime and expense claims not paid in an earlier run are paid in this one; a recalculation releases
+        // this run's earlier picks first, so something approved after the last calculation is included now
+        List<OvertimeRequest> ot = overtime.findByCompanyIdAndStatus(companyId, "APPROVED");
+        List<ExpenseClaim> cl = claims.findByCompanyIdAndStatus(companyId, "APPROVED");
+        ot.stream().filter(o -> run.period.equals(o.paidPeriod)).forEach(o -> o.paidPeriod = null);
+        cl.stream().filter(c -> run.period.equals(c.paidPeriod)).forEach(c -> c.paidPeriod = null);
+        Map<Long, List<OvertimeRequest>> otBy = ot.stream().filter(o -> o.paidPeriod == null && !o.workDate.isAfter(last))
+                .collect(Collectors.groupingBy(o -> o.employeeId));
+        Map<Long, List<ExpenseClaim>> claimBy = cl.stream().filter(c -> c.paidPeriod == null && !c.expenseDate.isAfter(last))
+                .collect(Collectors.groupingBy(c -> c.employeeId));
+
         List<Employee> staff = employees.findByCompanyIdAndStatusNot(companyId, "RESIGNED").stream()
                 .filter(e -> !e.joinDate.isAfter(last)).sorted(Comparator.comparing(e -> e.fullName)).toList();
         List<Payslip> out = new ArrayList<>();
@@ -97,12 +116,30 @@ public class PayrollService {
                     .map(l -> workdaysInside(l.startDate, l.endDate, first, last)).reduce(BigDecimal.ZERO, BigDecimal::add);
             List<SalaryItem> its = itemsByEmployee.getOrDefault(e.id, List.of()).stream()
                     .filter(i -> i.recurring || run.period.equals(i.period)).toList();
-            Payslip p = compute(company, e, period, its, unpaid);
+            List<PayItem> extra = new ArrayList<>();
+            List<OvertimeRequest> myOt = otBy.getOrDefault(e.id, List.of());
+            if (!myOt.isEmpty()) {
+                BigDecimal hours = myOt.stream().map(o -> o.hours).reduce(BigDecimal.ZERO, BigDecimal::add);
+                BigDecimal amount = myOt.stream().map(o -> o.amount).reduce(BigDecimal.ZERO, BigDecimal::add);
+                // overtime is wages for SOCSO and EIS and taxable, but not EPF wages (EPF Act, Third Schedule exclusions)
+                extra.add(new PayItem("OT", "Overtime, " + hours.stripTrailingZeros().toPlainString() + " h approved", amount, false, true, true, false));
+                myOt.forEach(o -> o.paidPeriod = run.period);
+            }
+            List<ExpenseClaim> myClaims = claimBy.getOrDefault(e.id, List.of());
+            if (!myClaims.isEmpty()) {
+                BigDecimal amount = myClaims.stream().map(c -> c.amount).reduce(BigDecimal.ZERO, BigDecimal::add);
+                // a reimbursement of work expenses is not pay: no EPF, SOCSO, EIS, PCB or HRD levy
+                extra.add(new PayItem("CLAIM", "Expense claims reimbursed (" + myClaims.size() + ")", amount, false, false, false, true));
+                myClaims.forEach(c -> c.paidPeriod = run.period);
+            }
+            Payslip p = compute(company, e, period, its, unpaid, extra);
             p.runId = runId;
             if (previouslyAcknowledged.contains(e.id + ":" + p.flags)) p.acknowledged = true;
             out.add(p);
         }
         payslips.saveAll(out);
+        overtime.saveAll(ot);
+        claims.saveAll(cl);
         applyTotals(run, out);
         run.status = "CALCULATED";
         runs.save(run);
@@ -110,7 +147,7 @@ public class PayrollService {
         return run;
     }
 
-    Payslip compute(Company company, Employee e, YearMonth period, List<SalaryItem> its, BigDecimal unpaidDays) {
+    Payslip compute(Company company, Employee e, YearMonth period, List<SalaryItem> its, BigDecimal unpaidDays, List<PayItem> extra) {
         String year = String.valueOf(period.getYear());
         List<Payslip> history = payslips.findByEmployeeIdAndPeriodStartingWith(e.id, year).stream()
                 .filter(p -> p.period.compareTo(period.toString()) < 0).toList();
@@ -121,8 +158,9 @@ public class PayrollService {
         BigDecimal prevGross = payslips.findByEmployeeIdOrderByPeriodDesc(e.id).stream()
                 .filter(p -> p.period.equals(period.minusMonths(1).toString())).map(p -> p.gross).findFirst().orElse(null);
 
-        List<PayItem> earnings = its.stream().filter(i -> i.amount.signum() > 0)
-                .map(i -> new PayItem(i.code, i.label, i.amount, i.epf, i.socso, i.pcb, i.additional)).toList();
+        List<PayItem> earnings = new ArrayList<>(its.stream().filter(i -> i.amount.signum() > 0)
+                .map(i -> new PayItem(i.code, i.label, i.amount, i.epf, i.socso, i.pcb, i.additional)).toList());
+        earnings.addAll(extra);
         List<PayItem> deds = its.stream().filter(i -> i.amount.signum() < 0)
                 .map(i -> new PayItem(i.code, i.label, i.amount, false, false, false, false)).toList();
         int age = Period.between(e.birthDate, period.atEndOfMonth()).getYears();

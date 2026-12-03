@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Button, ErrorNote, Loading, Money, PageHeader, Panel, Status, Toast } from "@/components/ui";
+import { InboxList } from "@/components/InboxList";
 import { api, useApi } from "@/lib/api";
+import type { Inbox } from "@/lib/work";
 import { date, periodLabel, time } from "@/lib/format";
 import type { Balance } from "@/lib/leave";
 
@@ -27,6 +29,7 @@ type Log = { id: number; workDate: string; clockIn: string | null; clockOut: str
 export default function MyHome() {
   const { data, error, reload } = useApi<Summary>("/me/summary");
   const { data: logs, reload: reloadLogs } = useApi<Log[]>("/attendance/me");
+  const { data: inbox } = useApi<Inbox>("/inbox");
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   if (error) return <ErrorNote msg={error} retry={reload} />;
@@ -65,6 +68,20 @@ export default function MyHome() {
           </Button>
         )}
       </div>
+
+      {inbox && inbox.items.length > 0 && (
+        <Panel title="Waiting for you" actions={<Link href="/inbox" className="text-[13px] text-navy hover:underline">Open inbox</Link>} flush className="mb-6">
+          <InboxList items={inbox.items} limit={4} />
+        </Panel>
+      )}
+
+      <nav aria-label="Quick actions" className="mb-6 flex flex-wrap gap-2">
+        <Button href="/me/leave">Apply for leave</Button>
+        <Button href="/me/overtime">Log overtime</Button>
+        <Button href="/me/claims">Send a claim</Button>
+        <Button href="/me/documents">Borang EA and letters</Button>
+        <Button href="/me/tickets">Ask HR</Button>
+      </nav>
 
       <div className="grid gap-6 md:grid-cols-3">
         <Panel title="Latest payslip">

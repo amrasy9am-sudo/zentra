@@ -3,7 +3,7 @@
 Payroll and HR for Malaysian SMEs. ZENTRA calculates EPF, SOCSO, EIS, SKBBK and PCB for every employee, explains each figure in eleven steps, and wraps it in the everyday HR work around payroll: people records, leave, attendance and an HR helpdesk with SLAs.
 
 **Live demo:** https://zentra-hr.vercel.app (no sign-up; pick HR admin, manager or employee)
-The API runs on a free instance that sleeps when idle, so the first request after a quiet spell can take up to a minute.
+The API runs on a free instance. A scheduled GitHub Action pings it every 10 minutes so it does not fall asleep; if it ever does, the first request can take up to a minute.
 
 ![Payslip with its calculation trace](docs/screens/payslip-trace.png)
 
@@ -13,13 +13,24 @@ The API runs on a free instance that sleeps when idle, so the first request afte
 | --- | --- |
 | Payroll | Calculate a month for 48 staff, review flags (variance over 20%, unpaid leave, below the upcoming minimum wage), lock the run, download payslip PDFs |
 | Statutory engine | EPF Third Schedule wage bands, PERKESO assumed wage with the RM6,000 ceiling, EIS, SKBBK (Lindung 24 Jam), LHDN computerised PCB with year-to-date figures, HRD Corp levy |
-| Versioned rules | Rule sets 2025.10, 2026.06, 2027.06 and 2028.06. Each payslip stores the version that produced it |
+| Versioned rules | Rule sets 2025.10, 2026.06, 2027.06, 2028.06 and 2031.06. Each payslip stores the version that produced it |
 | Payslip verification | Every locked payslip gets a code that a bank or landlord can check on a public page |
 | Leave | Employment Act entitlements by length of service, balance checks, manager approval, team calendar. Unpaid leave flows into payroll |
 | Attendance | Web clock-in and clock-out, daily view with late, absent and on-leave status |
 | Helpdesk | Employees ask HR about pay or leave. Working-hour SLAs, assignment, internal notes hidden from employees |
 | Reports | Payroll register, statutory summary per month (KWSP, PERKESO, LHDN, HRD Corp) with CSV export, workforce make-up |
 | Controls | Role-based access (HR admin, manager, employee), tenant isolation on every query, append-only audit log |
+
+### Paper and chat replaced by workflows
+
+| Before | In ZENTRA |
+| --- | --- |
+| Paper OT slips, overtime worked out with a calculator | Staff log overtime with the pay shown before they send it (basic ÷ 26 ÷ 8, then 1.5× on a working day, 2× on Sunday, 3× on a public holiday). Overtime is capped at the legal 104 hours a month. The manager approves, and the amount goes into that month's payroll as SOCSO and EIS wages, taxable, but not EPF wages |
+| Claim forms with stapled receipts, checked at month end | Staff photograph the receipt, and the policy limit is checked when the claim is sent. Mileage is RM0.60/km, toll and parking RM300 a month, meals RM200, outpatient medical RM500 a year. The claim goes to the department head, then HR, and is reimbursed with the next payroll, untaxed. Duplicates are refused |
+| Borang EA typed into Excel every February | Built from the year's payslips. Each employee downloads their own; it stays a draft until December is locked |
+| Confirmation letters edited in Word for bank loans | Staff create the letter themselves, as a PDF with a code the bank can check on the public verify page |
+| Notices lost in the WhatsApp group | Announcements that can ask for an acknowledgement, so HR sees exactly who has not read a policy |
+| Opening every page to find out what is pending | One inbox per person, badges in the navigation, and Ctrl+K to jump to any page, task or employee |
 
 ## Architecture
 

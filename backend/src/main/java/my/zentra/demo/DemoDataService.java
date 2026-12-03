@@ -18,6 +18,18 @@ import my.zentra.leave.LeaveRequest;
 import my.zentra.leave.LeaveRequestRepository;
 import my.zentra.leave.LeaveType;
 import my.zentra.leave.LeaveTypeRepository;
+import my.zentra.announce.Announcement;
+import my.zentra.announce.AnnouncementRepository;
+import my.zentra.claims.ClaimPolicy;
+import my.zentra.claims.ClaimReceipt;
+import my.zentra.claims.ClaimReceiptRepository;
+import my.zentra.claims.ExpenseClaim;
+import my.zentra.claims.ExpenseClaimRepository;
+import my.zentra.documents.Letter;
+import my.zentra.documents.LetterRepository;
+import my.zentra.overtime.OvertimeRepository;
+import my.zentra.overtime.OvertimeRequest;
+import my.zentra.overtime.OvertimeRules;
 import my.zentra.payroll.PayrollRun;
 import my.zentra.payroll.PayrollRunRepository;
 import my.zentra.payroll.PayrollService;
@@ -31,6 +43,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.*;
 import java.util.*;
 
@@ -63,11 +76,18 @@ public class DemoDataService {
     private final PasswordEncoder encoder;
     private final JdbcTemplate jdbc;
     private final TransactionTemplate tx;
+    private final OvertimeRepository overtime;
+    private final ExpenseClaimRepository claims;
+    private final ClaimReceiptRepository receipts;
+    private final AnnouncementRepository announcements;
+    private final LetterRepository letters;
 
     public DemoDataService(CompanyRepository companies, DepartmentRepository departments, EmployeeRepository employees, SalaryItemRepository salaryItems,
                            AppUserRepository users, LeaveTypeRepository leaveTypes, LeaveRequestRepository leaves, AttendanceLogRepository attendance,
                            PayrollRunRepository runs, PayslipRepository payslips, PayrollService payroll, TicketCategoryRepository categories,
-                           TicketRepository tickets, TicketMessageRepository messages, PasswordEncoder encoder, JdbcTemplate jdbc, TransactionTemplate tx) {
+                           TicketRepository tickets, TicketMessageRepository messages, PasswordEncoder encoder, JdbcTemplate jdbc, TransactionTemplate tx,
+                           OvertimeRepository overtime, ExpenseClaimRepository claims, ClaimReceiptRepository receipts, AnnouncementRepository announcements,
+                           LetterRepository letters) {
         this.companies = companies;
         this.departments = departments;
         this.employees = employees;
@@ -85,6 +105,11 @@ public class DemoDataService {
         this.encoder = encoder;
         this.jdbc = jdbc;
         this.tx = tx;
+        this.overtime = overtime;
+        this.claims = claims;
+        this.receipts = receipts;
+        this.announcements = announcements;
+        this.letters = letters;
     }
 
     private volatile boolean busy;
@@ -354,6 +379,9 @@ public class DemoDataService {
             leaves.saveAll(list);
         });
 
+        // last month's overtime and claims went through the new workflows and were paid with last month's payroll
+        tx.executeWithoutResult(s -> workflowHistory(companyId, staff, now.minusMonths(1), today, rnd));
+
         // payroll: locked months from January (at least six, so year-to-date PCB is right), then this month's draft
         int history = Math.max(6, now.getMonthValue() - 1);
         for (int back = history; back >= 0; back--) {
@@ -361,7 +389,7 @@ public class DemoDataService {
             final YearMonth month = m;
             tx.executeWithoutResult(s -> {
                 for (Employee e : staff) {
-                    if (e.position.contains("Driver") || e.departmentId.equals(byName(staff, "Rosli bin Daud").departmentId) && !e.position.contains("Supervisor")) {
+                    if (month.isBefore(now.minusMonths(1)) && (e.position.contains("Driver") || e.departmentId.equals(byName(staff, "Rosli bin Daud").departmentId) && !e.position.contains("Supervisor"))) {
                         if (rnd.nextInt(3) > 0) item(e, "OT", "Overtime", 120 + rnd.nextInt(30) * 10, false, month.toString(), false, true, true, false);
                     }
                 }
@@ -386,6 +414,10 @@ public class DemoDataService {
                 });
             }
         }
+
+        // this month's overtime, claims, announcements and letters, then recalculate the draft so approved items are in it
+        tx.executeWithoutResult(s -> workflowsNow(companyId, staff, today, rnd));
+        runs.findByCompanyIdAndPeriod(companyId, now.toString()).ifPresent(r -> tx.executeWithoutResult(s -> payroll.calculate(companyId, r.id)));
 
         // attendance: the last 90 days and this morning
         tx.executeWithoutResult(s -> {
@@ -450,7 +482,7 @@ public class DemoDataService {
                             "The scanner at the warehouse was down on Monday morning so my clock-in did not go through. I came in at 8.40.", null},
                     {"Priya a/p Subramaniam", "Claims and benefits", "Mileage claim for client visits", "LOW", "RESOLVED", 120, 1,
                             "Where do I submit mileage for client visits in Klang? Is it RM0.60 per km?",
-                            "Hi Priya, submit it with the monthly claim form before the 20th. The current rate is RM0.60/km for cars. Approved claims go into the next payroll."},
+                            "Hi Priya, no more paper forms: send it in ZENTRA under Claims, choose Mileage and enter the km. It is RM0.60/km, your manager approves it, and it is paid with the next payroll."},
                     {"Agus Santoso", "Payroll and payslips", "Hostel deduction amount", "NORMAL", "OPEN", 20, 0,
                             "Why is RM150 hostel deducted every month? I thought it was RM100.", null},
                     {"Chan Wai Kit", "Personal details", "Update bank account", "HIGH", "RESOLVED", 200, 2,
@@ -463,7 +495,7 @@ public class DemoDataService {
                             "My KWSP i-Akaun shows less than my payslip for September.", null},
                     {"Wong Jia Hui", "Letters and documents", "EA form for last year", "LOW", "CLOSED", 400, 2,
                             "Can I get a copy of my EA form for last year? I lost the email.",
-                            "Attached a fresh copy to your profile under documents. Closing this one."},
+                            "You can now download it yourself any time: Your space, Documents, Borang EA. Closing this one."},
                     {"Syafiq bin Ramli", "Claims and benefits", "Dental claim limit", "LOW", "OPEN", 1, 0,
                             "What is the yearly limit for dental claims?", null}};
             for (Object[] r : rows) {
@@ -497,6 +529,224 @@ public class DemoDataService {
             }
         });
         log.info("Demo tenant seeded: {} employees", staff.size());
+    }
+
+    // ------------------------------------------------------------------ workflows that replaced paper forms
+
+    private static final String[] OT_REASONS = {"Late delivery run to Port Klang", "Year-end stock count", "Covering a driver on MC",
+            "Urgent customer shipment", "Truck breakdown, waited for tow", "Peak season loading"};
+
+    private boolean otEligible(Employee e) {
+        return e.position.contains("Driver") || e.position.contains("Storekeeper") || e.position.contains("Forklift") || e.position.contains("Warehouse Assistant")
+                || e.position.contains("Picker") || e.position.contains("Packer") || e.position.contains("Dispatch") || e.position.contains("Executive") && e.basicSalary.intValue() <= 4500;
+    }
+
+    private void workflowHistory(Long companyId, List<Employee> staff, YearMonth m, LocalDate today, Random rnd) {
+        Employee hafiz = byName(staff, "Hafiz Iskandar");
+        for (Employee e : staff) {
+            if (!otEligible(e) || e.joinDate.isAfter(m.atDay(1)) || e.fullName.startsWith("Daniel Lim")) continue;
+            int days = 2 + rnd.nextInt(4);
+            Set<LocalDate> used = new HashSet<>();
+            for (int i = 0; i < days; i++) {
+                LocalDate d = m.atDay(1 + rnd.nextInt(m.lengthOfMonth()));
+                if (!used.add(d) || d.isAfter(today)) continue;
+                ot(e, d, BigDecimal.valueOf(2 + rnd.nextInt(5)).add(rnd.nextBoolean() ? new BigDecimal("0.5") : BigDecimal.ZERO),
+                        OT_REASONS[rnd.nextInt(OT_REASONS.length)], "APPROVED", hafiz.fullName, d.plusDays(2));
+            }
+        }
+        for (Employee e : staff) {
+            if (rnd.nextInt(4) != 0) continue;
+            LocalDate d = nextWorkday(m.atDay(3 + rnd.nextInt(20)));
+            if (e.position.contains("Sales") || e.position.contains("Account") || e.position.contains("Executive")) {
+                claim(e, "MILEAGE", d, "Client visits, Shah Alam and Klang", null, BigDecimal.valueOf(60 + rnd.nextInt(180)), "APPROVED", today);
+            } else {
+                claim(e, rnd.nextBoolean() ? "TOLL_PARKING" : "MEDICAL", d, rnd.nextBoolean() ? "Parking at KLIA cargo" : "Klinik Mediviron, fever",
+                        BigDecimal.valueOf(15 + rnd.nextInt(60)), null, "APPROVED", today);
+            }
+        }
+    }
+
+    private void workflowsNow(Long companyId, List<Employee> staff, LocalDate today, Random rnd) {
+        Employee hafiz = byName(staff, "Hafiz Iskandar");
+        YearMonth now = YearMonth.from(today);
+        // Daniel's overtime from last month was approved late, after November was locked: it is paid this month (see his ticket)
+        YearMonth last = now.minusMonths(1);
+        Employee daniel = byName(staff, "Daniel Lim Wei Jie");
+        ot(daniel, nextWorkday(last.atDay(14)), new BigDecimal("3"), "Month-end dispatch backlog", "APPROVED", hafiz.fullName, today);
+        ot(daniel, nextWorkday(last.atDay(17)), new BigDecimal("3"), "Month-end dispatch backlog", "APPROVED", hafiz.fullName, today);
+
+        // this month so far: drivers and warehouse staff, approved and waiting
+        List<LocalDate> sofar = new ArrayList<>();
+        for (LocalDate d = now.atDay(1); !d.isAfter(today); d = d.plusDays(1)) sofar.add(d);
+        int i = 0;
+        for (Employee e : staff) {
+            if (!otEligible(e) || e.id.equals(daniel.id) || e.joinDate.isAfter(today)) continue;
+            if (sofar.isEmpty() || rnd.nextInt(3) == 0) continue;
+            LocalDate d = sofar.get(rnd.nextInt(sofar.size()));
+            boolean ops = e.departmentId.equals(hafiz.departmentId);
+            String status = ops && i++ % 2 == 0 ? "PENDING" : "APPROVED";
+            ot(e, d, BigDecimal.valueOf(2 + rnd.nextInt(3)), OT_REASONS[rnd.nextInt(OT_REASONS.length)], status, status.equals("APPROVED") ? hafiz.fullName : null, today);
+        }
+
+        // claims: waiting for the department head, waiting for HR, approved (paid this month), rejected with a reason
+        Object[][] cl = {
+                {"Mohd Rizal bin Hamid", "TOLL_PARKING", 3, "Toll, Shah Alam to Port Klang and back", 38.40, null, "PENDING_MANAGER"},
+                {"Goh Boon Kiat", "MILEAGE", 5, "Site visit to the new Bukit Raja depot", null, 84.0, "PENDING_MANAGER"},
+                {"Nadia binti Abdullah", "MEALS", 6, "Lunch with Sinar Logistics, route review", 126.80, null, "PENDING_MANAGER"},
+                {"Daniel Lim Wei Jie", "MEDICAL", 8, "Klinik Kesihatan Seksyen 7, flu", 45.00, null, "PENDING_MANAGER"},
+                {"Priya a/p Subramaniam", "MILEAGE", 4, "Client visits in Klang", null, 132.0, "PENDING_HR"},
+                {"Farid bin Azman", "MEALS", 9, "Dinner with Hup Seng purchasing team", 168.50, null, "PENDING_HR"},
+                {"Lee Chong Wei", "PHONE", 12, "Mobile bill, November (work line)", 68.00, null, "PENDING_HR"},
+                {"Ravi a/l Chandran", "TOLL_PARKING", 10, "Parking at Westports for an inspection", 24.00, null, "APPROVED"},
+                {"Khairul Anuar bin Mat", "OTHER", 11, "Replacement walkie-talkie battery", 89.90, null, "APPROVED"},
+                {"Azman bin Sulaiman", "MEALS", 7, "Meals during Johor outstation run", 240.00, null, "REJECTED"}};
+        for (Object[] r : cl) {
+            Employee e = byName(staff, (String) r[0]);
+            LocalDate d = today.minusDays((Integer) r[2]);
+            while (!Time.isWorkday(d)) d = d.minusDays(1);
+            ExpenseClaim c = claim(e, (String) r[1], d, (String) r[3], r[4] == null ? null : BigDecimal.valueOf((Double) r[4]),
+                    r[5] == null ? null : BigDecimal.valueOf((Double) r[5]), (String) r[6], today);
+            if ("REJECTED".equals(c.status)) {
+                c.comment = "Over the RM200 monthly meal limit. Send RM200 with the receipt, or ask HR to approve the extra.";
+                claims.save(c);
+            }
+        }
+
+        // announcements, with who has read them
+        Long[] ids = {
+                announce(companyId, "Claims and overtime are now in ZENTRA", """
+                        From 1 December, paper claim forms and OT slips are no longer accepted.
+
+                        • Claims: open Claims, take a photo of the receipt and send it. Your department head approves, HR checks, and it is paid with the next payroll.
+                        • Overtime: log it under Overtime the day after. Your manager approves it and the pay is worked out at Employment Act rates.
+
+                        Please read this and tap "I have read this" so we know everyone has seen it.""", true, true, today.minusDays(2)),
+                announce(companyId, "Office closed on 11 and 25 December", """
+                        The office and warehouse are closed on Friday 11 December (Sultan of Selangor's Birthday) and Friday 25 December (Christmas Day).
+                        Anyone rostered on those days is paid overtime at three times the hourly rate.""", false, false, today.minusDays(5)),
+                announce(companyId, "Your 2026 Borang EA will be in ZENTRA", """
+                        Once December's payroll is locked, your Borang EA for 2026 will be ready under Documents. You can already open a draft to check the figures.""", false, false, today.minusDays(9)),
+                announce(companyId, "LINDUNG 24 Jam is now voluntary", """
+                        Since 10 July 2026, Malaysian employees may choose whether to contribute to PERKESO's LINDUNG 24 Jam (SKBBK) scheme. It stays compulsory for non-Malaysian staff.
+                        If you want to opt out, open a ticket under Ask HR. Please acknowledge that you have read this.""", true, false, today.minusDays(60))};
+        List<Object[]> reads = new ArrayList<>();
+        for (Employee e : staff) {
+            boolean demoEmployee = e.fullName.startsWith("Daniel Lim");
+            if (!demoEmployee && rnd.nextInt(10) < 6) reads.add(new Object[]{ids[0], e.id});
+            if (rnd.nextInt(10) < 5) reads.add(new Object[]{ids[1], e.id});
+            if (rnd.nextInt(10) < 4) reads.add(new Object[]{ids[2], e.id});
+            if (demoEmployee || rnd.nextInt(10) < 9) reads.add(new Object[]{ids[3], e.id});
+        }
+        jdbc.batchUpdate("insert into announcement_reads (announcement_id, employee_id) values (?, ?) on conflict do nothing", reads);
+
+        // letters people generated for themselves
+        letter(companyId, byName(staff, "Chan Wai Kit"), "SALARY_CONFIRMATION", "The Manager, Maybank Bandar Baru Klang", "Car loan application", today.minusDays(12));
+        letter(companyId, byName(staff, "Nurul Ain binti Jaafar"), "EMPLOYMENT_CONFIRMATION", null, "Rental of a house in Shah Alam", today.minusDays(20));
+    }
+
+    private void ot(Employee e, LocalDate d, BigDecimal hours, String reason, String status, String approver, LocalDate decided) {
+        OvertimeRules.Price p = OvertimeRules.price(e.basicSalary, d, hours);
+        OvertimeRequest o = new OvertimeRequest();
+        o.companyId = e.companyId;
+        o.employeeId = e.id;
+        o.workDate = d;
+        o.hours = hours;
+        o.dayType = p.dayType();
+        o.multiplier = p.multiplier();
+        o.hourlyRate = p.hourlyRate();
+        o.amount = p.amount();
+        o.reason = reason;
+        o.status = status;
+        o.createdAt = d.plusDays(1).atTime(9, 10).atZone(Time.MYT).toInstant();
+        if (!"PENDING".equals(status)) {
+            o.approverName = approver;
+            LocalDate on = decided.isBefore(d) ? d : decided.isAfter(Time.today()) ? Time.today() : decided;
+            o.decidedAt = on.atTime(11, 30).atZone(Time.MYT).toInstant();
+        }
+        overtime.save(o);
+    }
+
+    private ExpenseClaim claim(Employee e, String category, LocalDate d, String description, BigDecimal amount, BigDecimal km, String status, LocalDate today) {
+        ExpenseClaim c = new ExpenseClaim();
+        c.companyId = e.companyId;
+        c.employeeId = e.id;
+        c.category = category;
+        c.expenseDate = d;
+        c.description = description;
+        if (category.equals("MILEAGE")) {
+            c.km = km.setScale(1, RoundingMode.HALF_UP);
+            c.amount = c.km.multiply(ClaimPolicy.MILEAGE_RATE).setScale(2, RoundingMode.HALF_UP);
+        } else {
+            c.amount = amount.setScale(2, RoundingMode.HALF_UP);
+            c.receiptName = "receipt-" + d + ".pdf";
+            c.receiptType = "application/pdf";
+        }
+        c.status = status;
+        Instant sent = d.plusDays(1).atTime(10, 0).atZone(Time.MYT).toInstant();
+        c.createdAt = sent;
+        String head = departments.findById(e.departmentId).map(x -> x.headEmployeeId).flatMap(employees::findById).map(x -> x.fullName).orElse("Department head");
+        if (!status.equals("PENDING_MANAGER")) {
+            c.managerName = head;
+            c.managerAt = sent.plus(java.time.Duration.ofHours(20));
+        }
+        if (status.equals("APPROVED") || status.equals("REJECTED")) {
+            c.hrName = "Aina Sofea binti Rahman";
+            c.hrAt = sent.plus(java.time.Duration.ofHours(30));
+        }
+        claims.save(c);
+        if (c.receiptName != null) receipts.save(new ClaimReceipt(c.id, receiptPdf(e, c)));
+        return c;
+    }
+
+    /** A small, clearly fictional receipt so the receipt viewer has something to show. */
+    private static byte[] receiptPdf(Employee e, ExpenseClaim c) {
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        com.lowagie.text.Document doc = new com.lowagie.text.Document(new com.lowagie.text.Rectangle(226, 340), 18, 18, 18, 18);
+        com.lowagie.text.pdf.PdfWriter.getInstance(doc, out);
+        doc.open();
+        com.lowagie.text.Font b = com.lowagie.text.FontFactory.getFont(com.lowagie.text.FontFactory.COURIER_BOLD, 10);
+        com.lowagie.text.Font f = com.lowagie.text.FontFactory.getFont(com.lowagie.text.FontFactory.COURIER, 8.5f);
+        String merchant = switch (c.category) {
+            case "TOLL_PARKING" -> "PLUS / PARKING (DEMO)";
+            case "MEDICAL" -> "KLINIK DEMO SDN BHD";
+            case "MEALS" -> "RESTORAN DEMO";
+            case "PHONE" -> "TELCO DEMO BERHAD";
+            default -> "KEDAI DEMO ENTERPRISE";
+        };
+        doc.add(new com.lowagie.text.Paragraph(merchant, b));
+        doc.add(new com.lowagie.text.Paragraph("Sample receipt for the ZENTRA demo\n--------------------------------", f));
+        doc.add(new com.lowagie.text.Paragraph("Date   " + c.expenseDate + "\nItem   " + c.description + "\n--------------------------------", f));
+        doc.add(new com.lowagie.text.Paragraph("TOTAL  RM " + c.amount.toPlainString(), b));
+        doc.add(new com.lowagie.text.Paragraph("\nPaid by card\nThank you", f));
+        doc.close();
+        return out.toByteArray();
+    }
+
+    private Long announce(Long companyId, String title, String body, boolean ack, boolean pinned, LocalDate on) {
+        Announcement a = new Announcement();
+        a.companyId = companyId;
+        a.title = title;
+        a.body = body.strip();
+        a.authorName = "Aina Sofea binti Rahman";
+        a.requiresAck = ack;
+        a.pinned = pinned;
+        a.createdAt = on.atTime(9, 0).atZone(Time.MYT).toInstant();
+        announcements.save(a);
+        return a.id;
+    }
+
+    private void letter(Long companyId, Employee e, String kind, String addressee, String purpose, LocalDate on) {
+        Letter l = new Letter();
+        l.companyId = companyId;
+        l.employeeId = e.id;
+        l.kind = kind;
+        l.addressee = addressee;
+        l.purpose = purpose;
+        l.code = "ZL-DEMO-" + String.format("%04d", e.id % 10000);
+        l.basicSalary = e.basicSalary;
+        l.position = e.position;
+        l.createdAt = on.atTime(15, 20).atZone(Time.MYT).toInstant();
+        letters.save(l);
     }
 
     private void msg(Ticket t, String author, String role, String body, boolean internal, Instant at) {

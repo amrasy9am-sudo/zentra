@@ -32,6 +32,14 @@ test("HR admin can open every screen without errors", async ({ page }) => {
     ["/me/payslips", "My payslips"],
     ["/me/leave", "My leave"],
     ["/me/tickets", "Ask HR"],
+    ["/inbox", "Inbox"],
+    ["/overtime", "Overtime"],
+    ["/claims", "Claims"],
+    ["/announcements", "Announcements"],
+    ["/documents", "EA forms and letters"],
+    ["/me/overtime", "My overtime"],
+    ["/me/claims", "My claims"],
+    ["/me/documents", "Documents"],
   ];
   for (const [path, title] of pages) {
     await page.goto(path);
@@ -44,7 +52,7 @@ test("HR admin can open every screen without errors", async ({ page }) => {
 test("manager screens load and stay inside the department", async ({ page }) => {
   const check = watchErrors(page);
   await signIn(page, "MANAGER");
-  for (const [path, title] of [["/team", /Good (morning|afternoon), Hafiz/], ["/leave", "Leave approvals"], ["/leave/calendar", /Who is away/], ["/employees", "People"], ["/me", /Hi, Hafiz/]] as const) {
+  for (const [path, title] of [["/team", /Good (morning|afternoon), Hafiz/], ["/leave", "Leave approvals"], ["/leave/calendar", /Who is away/], ["/employees", "People"], ["/me", /Hi, Hafiz/], ["/inbox", "Inbox"], ["/overtime", "Overtime approvals"], ["/claims", "Claim approvals"], ["/announcements", "Announcements"]] as const) {
     await page.goto(path);
     await expect(page.locator("h1").first(), path).toContainText(title);
     await expectHealthy(page);
@@ -58,7 +66,7 @@ test("manager screens load and stay inside the department", async ({ page }) => 
 test("employee screens load and HR-only screens are refused", async ({ page }) => {
   const check = watchErrors(page);
   await signIn(page, "EMPLOYEE");
-  for (const [path, title] of [["/me", /Hi, Daniel/], ["/me/payslips", "My payslips"], ["/me/leave", "My leave"], ["/me/tickets", "Ask HR"]] as const) {
+  for (const [path, title] of [["/me", /Hi, Daniel/], ["/me/payslips", "My payslips"], ["/me/leave", "My leave"], ["/me/tickets", "Ask HR"], ["/inbox", "Inbox"], ["/me/overtime", "My overtime"], ["/me/claims", "My claims"], ["/me/documents", "Documents"], ["/announcements", "Announcements"]] as const) {
     await page.goto(path);
     await expect(page.locator("h1").first(), path).toContainText(title);
     await expectHealthy(page);

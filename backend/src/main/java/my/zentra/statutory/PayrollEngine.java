@@ -25,6 +25,9 @@ public final class PayrollEngine {
     public record PayItem(String code, String label, BigDecimal amount, boolean epf, boolean socso, boolean pcb, boolean additional) {
     }
 
+    /** Item codes that are never fixed allowances: overtime and expense reimbursements. */
+    public static final java.util.Set<String> VARIABLE_PAY = java.util.Set.of("OT", "CLAIM");
+
     public enum Marital { SINGLE, MARRIED_SPOUSE_NOT_WORKING, MARRIED_SPOUSE_WORKING }
 
     public record PayInput(
@@ -314,7 +317,9 @@ public final class PayrollEngine {
     }
 
     static BigDecimal fixedAllowances(List<PayItem> items) {
-        return items.stream().filter(i -> !i.additional() && i.amount().signum() > 0).map(PayItem::amount).reduce(BigDecimal.ZERO, BigDecimal::add);
+        // HRD levy is on basic wages and fixed allowances; overtime and reimbursements are not fixed allowances
+        return items.stream().filter(i -> !i.additional() && i.amount().signum() > 0 && !VARIABLE_PAY.contains(i.code()))
+                .map(PayItem::amount).reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     static BigDecimal money(BigDecimal v) {

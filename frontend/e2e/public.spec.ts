@@ -74,13 +74,24 @@ test("payslip verification accepts a real code and rejects a made-up one", async
   check();
 });
 
-test("a stale session cookie does not block the landing page", async ({ page, context }) => {
+test("an expired demo session is renewed instead of throwing the visitor out", async ({ page, context }) => {
   await context.addCookies([
     { name: "zt_token", value: "stale.token.value", url: "http://localhost:3000" },
     { name: "zt_user", value: JSON.stringify({ role: "HR_ADMIN", name: "Old", employeeId: 1 }), url: "http://localhost:3000" },
   ]);
+  // the landing page sends a signed-in visitor straight to their home, and the proxy signs them in again
   await page.goto("/");
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page.locator("h1")).toHaveText("Overview");
+  // the landing page is still reachable on purpose
+  await page.goto("/?stay=1");
   await expect(page.getByText("Server ready")).toBeVisible();
-  await page.goto("/dashboard");
-  await expect(page).toHaveURL(/\/(\?expired=1)?$/);
+});
+
+test("a signed-in visitor who opens the landing page goes straight back to work", async ({ page }) => {
+  await signIn(page, "EMPLOYEE");
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/me$/);
+  await page.goto("/?next=%2Fme%2Fclaims");
+  await expect(page).toHaveURL(/\/me\/claims$/);
 });

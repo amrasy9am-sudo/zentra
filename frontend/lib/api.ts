@@ -93,3 +93,8 @@ export async function signInAs(role: "HR_ADMIN" | "MANAGER" | "EMPLOYEE") {
 export function homeFor(role: string | null | undefined) {
   return role === "HR_ADMIN" ? "/dashboard" : role === "MANAGER" ? "/team" : "/me";
 }
+
+/** Asks the navigation to reload its counts after something was approved, sent or read. */
+export function refreshInbox() {
+  if (typeof window !== "undefined") window.dispatchEvent(new Event("zentra:inbox"));
+}

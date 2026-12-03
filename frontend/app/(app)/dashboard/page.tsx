@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { CostTrend, HBars, SplitBar } from "@/components/charts";
 import { ErrorNote, KpiStrip, Loading, Money, PageHeader, Panel, Status } from "@/components/ui";
+import { InboxList } from "@/components/InboxList";
 import { useApi } from "@/lib/api";
+import type { Inbox } from "@/lib/work";
 import { periodLabel, rm } from "@/lib/format";
 
 type Dash = {
@@ -29,9 +31,12 @@ type Dash = {
 
 export default function Dashboard() {
   const { data: d, error, reload } = useApi<Dash>("/dashboard");
+  const { data: inbox } = useApi<Inbox>("/inbox");
   if (error) return <ErrorNote msg={error} retry={reload} />;
   if (!d) return <Loading label="Loading the overview" />;
   const k = d.kpi;
+  // payroll and helpdesk items are already in "Needs you today"
+  const alerts = inbox ? d.alerts.filter((a) => !a.href.startsWith("/payroll") && !a.href.startsWith("/helpdesk")) : d.alerts;
   const change = k.previousEmployerCost ? ((Number(k.employerCost) - Number(k.previousEmployerCost)) / Number(k.previousEmployerCost)) * 100 : null;
   const today = new Date().toLocaleDateString("en-MY", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Kuala_Lumpur" });
 
@@ -62,11 +67,17 @@ export default function Dashboard() {
         ]}
       />
 
-      {d.alerts.length > 0 && (
-        <section className="mb-8" aria-label="Needs attention">
-          <h2 className="mb-2 text-[14px] font-semibold">Needs attention</h2>
+      {inbox && inbox.items.some((x) => x.tone !== "info") && (
+        <Panel title="Needs you today" actions={<Link href="/inbox" className="text-[13px] text-navy hover:underline">All {inbox.total} in the inbox</Link>} flush className="mb-8">
+          <InboxList items={inbox.items.filter((x) => x.tone !== "info")} limit={5} />
+        </Panel>
+      )}
+
+      {alerts.length > 0 && (
+        <section className="mb-8" aria-label="Worth knowing">
+          <h2 className="mb-2 text-[14px] font-semibold">{inbox ? "Worth knowing" : "Needs attention"}</h2>
           <ul className="divide-y divide-rule border-y border-rule bg-paper">
-            {d.alerts.map((a, i) => (
+            {alerts.map((a, i) => (
               <li key={i}>
                 <Link href={a.href} className="flex items-start gap-3 px-4 py-3 hover:bg-[#fafbf8]">
                   <span className={`mt-1.5 h-2 w-2 shrink-0 ${a.level === "attention" ? "bg-mark ring-1 ring-ink/20" : "bg-navy"}`} />

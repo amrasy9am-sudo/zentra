@@ -96,6 +96,8 @@ const STATUS: Record<string, [Tone, string]> = {
   HIGH: ["bad", "High"],
   NORMAL: ["neutral", "Normal"],
   LOW: ["muted", "Low"],
+  PENDING_MANAGER: ["mark", "With department head"],
+  PENDING_HR: ["navy", "With HR"],
 };
 
 export function Status({ s }: { s: string }) {

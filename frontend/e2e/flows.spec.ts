@@ -166,6 +166,8 @@ test("employee clocks in and the button switches to clock out", async ({ page })
   await page.goto("/me");
   const clockIn = page.getByRole("button", { name: "Clock in" });
   const clockOut = page.getByRole("button", { name: "Clock out" });
+  // wait until the page knows today's state before deciding which button to press
+  await expect(clockIn.or(clockOut).or(page.getByText(/In at \d\d:\d\d, out at/))).toBeVisible();
   if (await clockIn.isVisible()) {
     await clockIn.click();
     await expect(page.getByText("Clocked in. Have a good day.")).toBeVisible();

@@ -1,16 +1,34 @@
 "use client";
 
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { Button, ErrorNote, Field, inputCls, Loading, PageHeader, Panel, Status, Toast } from "@/components/ui";
 import { api, useApi } from "@/lib/api";
-import { date } from "@/lib/format";
+import { date, rm } from "@/lib/format";
 import type { Balance, Leave } from "@/lib/leave";
+import { coverSentence, dayLabel, type Preview } from "@/lib/calendar";
 
-function workdays(a: string, b: string) {
-  if (!a || !b || b < a) return 0;
-  let n = 0;
-  for (let d = new Date(a + "T00:00:00"); d <= new Date(b + "T00:00:00"); d.setDate(d.getDate() + 1)) if (d.getDay() % 6 !== 0) n++;
-  return n;
+/** What the request means before it is sent: days charged, holidays skipped, balance, pay, team cover and a better date. */
+function PreviewBox({ p, onAdd }: { p: Preview; onAdd: (d: string) => void }) {
+  const n = Number(p.workingDays);
+  return (
+    <div className="space-y-1.5 rounded-[5px] border border-rule bg-canvas px-3 py-2.5 text-[13px] text-ink-2">
+      <p>
+        <b className="num text-ink">{n}</b> working day{n === 1 ? "" : "s"} charged
+        {p.holidays.length > 0 && <>; {p.holidays.map((h) => `${h.name} (${dayLabel(h.date)})`).join(", ")} {p.holidays.length === 1 ? "is a public holiday and is" : "are public holidays and are"} not counted</>}.
+        {p.paid && p.balanceAfter !== null && <> You would have <b className="num">{Number(p.balanceAfter)}</b> left.</>}
+        {!p.paid && p.unpaidCost !== null && <> About RM {rm(p.unpaidCost)} comes off that month&rsquo;s pay.</>}
+      </p>
+      {p.daysInARow > n && <p>Away {p.daysInARow} days in a row, {dayLabel(p.awayFrom)} to {dayLabel(p.awayTo)}.</p>}
+      {p.cover && <p className={p.cover.status === "SHORT" ? "text-bad" : p.cover.status === "AT_MIN" ? "text-ink" : ""}>{coverSentence(p.cover)}{p.cover.status === "SHORT" && " Your manager may ask you to move it."}</p>}
+      {p.overlap && <p className="text-bad">{p.overlap}</p>}
+      {p.tip && (
+        <p className="flex flex-wrap items-center gap-2 text-ink">
+          <span>{p.tip.text}</span>
+          <Button small onClick={() => onAdd(p.tip!.addDate)}>Add {dayLabel(p.tip.addDate)}</Button>
+        </p>
+      )}
+    </div>
+  );
 }
 
 export default function MyLeave() {
@@ -20,9 +38,35 @@ export default function MyLeave() {
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
-  const s = useMemo(() => bal?.find((b) => String(b.leaveTypeId) === f.leaveTypeId), [bal, f.leaveTypeId]);
-  const days = f.halfDay && workdays(f.startDate, f.endDate || f.startDate) === 1 ? 0.5 : workdays(f.startDate, f.endDate || f.startDate);
+  const [preview, setPreview] = useState<Preview | null>(null);
   const own = mine ?? [];
+
+  // dates handed over from the calendar's break planner
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    if (q.get("from")) setF((x) => ({ ...x, leaveTypeId: q.get("type") ?? x.leaveTypeId, startDate: q.get("from") ?? "", endDate: q.get("to") ?? "" }));
+  }, []);
+
+  useEffect(() => {
+    if (!f.startDate) {
+      setPreview(null);
+      return;
+    }
+    const end = f.endDate || f.startDate;
+    if (end < f.startDate) return;
+    const t = setTimeout(() => {
+      api<Preview>(`/calendar/preview?start=${f.startDate}&end=${end}${f.leaveTypeId ? `&leaveTypeId=${f.leaveTypeId}` : ""}&halfDay=${f.halfDay}`)
+        .then(setPreview)
+        .catch(() => setPreview(null));
+    }, 250);
+    return () => clearTimeout(t);
+  }, [f.startDate, f.endDate, f.leaveTypeId, f.halfDay]);
+
+  function addDay(d: string) {
+    const end = f.endDate || f.startDate;
+    if (d < f.startDate) setF({ ...f, startDate: d, endDate: end });
+    else setF({ ...f, endDate: d });
+  }
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -59,7 +103,11 @@ export default function MyLeave() {
   if (!bal || !mine) return <Loading />;
   return (
     <>
-      <PageHeader title="My leave" sub="Entitlements follow the Employment Act and rise with years of service." />
+      <PageHeader
+        title="My leave"
+        sub="Entitlements follow the Employment Act and rise with years of service. Public holidays inside your leave are not taken from your balance."
+        actions={<Button href="/calendar?tab=plan">Plan a long weekend</Button>}
+      />
       <div className="mb-6 overflow-x-auto rounded-[6px] border border-rule bg-paper">
         <table className="tbl">
           <thead>
@@ -102,13 +150,7 @@ export default function MyLeave() {
               <input type="checkbox" checked={f.halfDay} onChange={(e) => setF({ ...f, halfDay: e.target.checked })} /> Half day (single day only)
             </label>
             <Field label="Reason"><textarea className={`${inputCls} h-20 py-2`} value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} /></Field>
-            {f.startDate && (
-              <p className="text-[13px] text-ink-2">
-                {days} working day{days === 1 ? "" : "s"}
-                {s && s.paid && <>; you would have {Number(s.remaining) - days} left.</>}
-                {s && !s.paid && <>; deducted from that month’s pay.</>}
-              </p>
-            )}
+            {f.startDate && preview && <PreviewBox p={preview} onAdd={addDay} />}
             {err && <p className="text-[13px] text-bad">{err}</p>}
             <Button type="submit" variant="primary" busy={busy === "apply"}>Send request</Button>
           </form>

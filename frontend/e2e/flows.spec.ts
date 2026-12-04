@@ -55,6 +55,12 @@ test("employee applies for leave, manager approves, employee sees it", async ({ 
   const d = new Date();
   d.setDate(d.getDate() + 21);
   while (d.getDay() !== 3) d.setDate(d.getDate() + 1);
+  // and not a public holiday, which would not be charged as leave
+  const to = new Date(d);
+  to.setDate(to.getDate() + 35);
+  const cal = await apiJson<{ events: { kind: string; date: string }[] }>(page.request, `/calendar?from=${d.toISOString().slice(0, 10)}&to=${to.toISOString().slice(0, 10)}`);
+  const holidays = new Set(cal.events.filter((e) => e.kind === "HOLIDAY").map((e) => e.date));
+  while (holidays.has(d.toISOString().slice(0, 10))) d.setDate(d.getDate() + 7);
   const day = d.toISOString().slice(0, 10);
   await page.getByLabel("From", { exact: true }).fill(day);
   await page.getByLabel("Reason", { exact: true }).fill("Dental appointment");

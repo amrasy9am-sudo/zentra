@@ -8,6 +8,7 @@ import { api, useApi } from "@/lib/api";
 import type { Inbox } from "@/lib/work";
 import { date, periodLabel, time } from "@/lib/format";
 import type { Balance } from "@/lib/leave";
+import { dayLabel, type Plan } from "@/lib/calendar";
 
 type Summary = {
   name: string;
@@ -30,6 +31,7 @@ export default function MyHome() {
   const { data, error, reload } = useApi<Summary>("/me/summary");
   const { data: logs, reload: reloadLogs } = useApi<Log[]>("/attendance/me");
   const { data: inbox } = useApi<Inbox>("/inbox");
+  const { data: plan } = useApi<Plan>("/calendar/plan?days=1&months=4");
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   if (error) return <ErrorNote msg={error} retry={reload} />;
@@ -82,6 +84,24 @@ export default function MyHome() {
         <Button href="/me/documents">Form EA and letters</Button>
         <Button href="/me/tickets">Ask HR</Button>
       </nav>
+
+      {(() => {
+        // the nearest break where one day of leave buys at least four days off, without leaving the team short
+        const next = plan?.groups.flatMap((g) => g.options.map((o) => ({ g, o }))).find(({ o }) => o.leaveDays === 1 && o.daysOff >= 4 && o.cover !== "SHORT" && o.balanceOk);
+        if (!next) return null;
+        return (
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-[6px] border border-mark bg-mark-soft px-5 py-3.5">
+            <p className="text-[14px]">
+              <b>{next.g.title}.</b> Take {dayLabel(next.o.leaveDates[0], { weekday: "long", day: "numeric", month: "short" })} off and you get{" "}
+              <b className="num">{next.o.daysOff}</b> days in a row, {dayLabel(next.o.start)} to {dayLabel(next.o.end)}. Your team stays covered.
+            </p>
+            <span className="flex gap-2">
+              <Button small variant="primary" href={next.o.applyHref}>Apply</Button>
+              <Button small href="/calendar?tab=plan">More ideas</Button>
+            </span>
+          </div>
+        );
+      })()}
 
       <div className="grid gap-6 md:grid-cols-3">
         <Panel title="Latest payslip">

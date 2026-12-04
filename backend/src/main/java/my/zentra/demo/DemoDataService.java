@@ -4,6 +4,7 @@ import my.zentra.attendance.AttendanceLog;
 import my.zentra.attendance.AttendanceLogRepository;
 import my.zentra.auth.AppUser;
 import my.zentra.auth.AppUserRepository;
+import my.zentra.common.Holidays;
 import my.zentra.common.Time;
 import my.zentra.company.Company;
 import my.zentra.company.CompanyRepository;
@@ -247,6 +248,12 @@ public class DemoDataService {
                 Department d = new Department();
                 d.companyId = c.id;
                 d.name = n;
+                // front-line teams need more people on the floor than back-office ones
+                d.minCoverPct = switch (n) {
+                    case "Operations", "Warehouse" -> 75;
+                    case "HR & Admin" -> 50;
+                    default -> 60;
+                };
                 departments.save(d);
                 dept.put(n, d);
             }
@@ -376,6 +383,7 @@ public class DemoDataService {
             list.add(leave(byName(staff, "Mohd Rizal bin Hamid"), typeId.get("AL"), nextWorkday(today.plusDays(14)), 2, "PENDING", "Wedding of a relative", staff));
             list.add(leave(byName(staff, "Chloe Tan Xin Yi"), typeId.get("AL"), nextWorkday(today.plusDays(4)), 1, "PENDING", "Personal matters", staff));
             list.add(leave(byName(staff, "Hairul bin Nordin"), typeId.get("UL"), nextWorkday(now.atDay(15)), 2, "APPROVED", "Annual leave used up, family emergency", staff));
+            crowdedBridgeDay(list, staff, typeId.get("AL"), today);
             leaves.saveAll(list);
         });
 
@@ -762,11 +770,12 @@ public class DemoDataService {
     }
 
     private LeaveRequest leave(Employee e, Long typeId, LocalDate start, int workdays, String status, String reason, List<Employee> staff) {
+        start = nextWorkday(start);
         LocalDate end = start;
         int counted = 1;
         while (counted < workdays) {
             end = end.plusDays(1);
-            if (Time.isWorkday(end)) counted++;
+            if (Holidays.isWorkingDay(end)) counted++;
         }
         LeaveRequest l = new LeaveRequest();
         l.companyId = e.companyId;
@@ -786,8 +795,38 @@ public class DemoDataService {
         return l;
     }
 
+    /**
+     * The classic leave problem: half of Operations wants the same "bridge" day between a holiday and the weekend.
+     * Four are already approved and a fifth is waiting, so the team sits exactly at its minimum cover and approving the
+     * fifth would take it below. The calendar, the break planner and the leave approvals all show it.
+     */
+    private void crowdedBridgeDay(List<LeaveRequest> list, List<Employee> staff, Long alType, LocalDate today) {
+        LocalDate bridge = null;
+        for (LocalDate d = today.plusDays(7); d.isBefore(today.plusDays(90)) && bridge == null; d = d.plusDays(1)) {
+            if (!Holidays.isWorkingDay(d)) continue;
+            boolean beforeHoliday = Holidays.isHoliday(d.plusDays(1)) && !Holidays.isWorkingDay(d.plusDays(2));
+            boolean afterHoliday = Holidays.isHoliday(d.minusDays(1)) && !Holidays.isWorkingDay(d.minusDays(2));
+            if (beforeHoliday || afterHoliday) bridge = d;
+        }
+        if (bridge == null) return;
+        LocalDate day = bridge;
+        Long ops = byName(staff, "Hafiz Iskandar").departmentId;
+        List<Employee> team = staff.stream()
+                .filter(e -> e.departmentId.equals(ops) && !e.fullName.startsWith("Hafiz") && !e.fullName.startsWith("Daniel Lim")
+                        && !e.joinDate.isAfter(today))
+                .filter(e -> list.stream().noneMatch(l -> l.employeeId.equals(e.id) && !l.startDate.isAfter(day) && !l.endDate.isBefore(day)))
+                .limit(5).toList();
+        String why = Holidays.name(day.plusDays(1)).or(() -> Holidays.name(day.minusDays(1))).map(n -> "Long weekend for " + n).orElse("Long weekend");
+        for (int i = 0; i < team.size(); i++) {
+            LeaveRequest l = leave(team.get(i), alType, day, 1, i < 4 ? "APPROVED" : "PENDING", why, staff);
+            l.createdAt = today.minusDays(10 - i).atTime(9, 30).atZone(Time.MYT).toInstant();
+            if (l.decidedAt != null) l.decidedAt = l.createdAt.plusSeconds(3600 * 3);
+            list.add(l);
+        }
+    }
+
     private static LocalDate nextWorkday(LocalDate d) {
-        while (!Time.isWorkday(d)) d = d.plusDays(1);
+        while (!Holidays.isWorkingDay(d)) d = d.plusDays(1);
         return d;
     }
 

@@ -8,9 +8,10 @@ Scope: every feature for every role (HR admin, manager, employee), from sign-in 
 | Layer | What runs | Where |
 | --- | --- | --- |
 | Statutory engine | 38 unit tests: official SOCSO and EIS rows, EPF Third Schedule bands, PCB reference cases, overtime rates, the HRD levy base | `backend/src/test/.../statutory` |
-| API, end to end | 37 tests against a real PostgreSQL: each role's journey, business rules, permissions, every payslip adding up, the new workflows | `ApiFlowTest`, `ApiRulesTest`, `WorkflowTest` |
-| API, exploratory QA | 238 checks of permissions, data scoping, validation, arithmetic and robustness | `qa/api_qa.py` (run against any stack) |
-| Browser | 32 Playwright tests on the production build: every flow, plus a sweep of every page for every role on desktop and phone | `frontend/e2e` |
+| Calendar logic | 8 unit tests: Selangor holidays and the replacement-day rule, the break planner | `backend/src/test/.../calendar` |
+| API, end to end | 45 tests against a real PostgreSQL: each role's journey, business rules, permissions, every payslip adding up, the workflows, the calendar for each role | `ApiFlowTest`, `ApiRulesTest`, `WorkflowTest`, `CalendarApiTest` |
+| API, exploratory QA | 262 checks of permissions, data scoping, validation, arithmetic and robustness | `qa/api_qa.py` (run against any stack) |
+| Browser | 36 Playwright tests on the production build: every flow, plus a sweep of every page for every role on desktop and phone | `frontend/e2e` |
 
 The backend tests and browser tests run in GitHub Actions on every push. The exploratory script is run by hand:
 `python3 qa/api_qa.py http://localhost:8080` against a freshly seeded stack.
@@ -33,8 +34,9 @@ The backend tests and browser tests run in GitHub Actions on every push. The exp
 | Form EA and letters | 7 | 7 |
 | Helpdesk (internal notes, status changes) | 10 | 10 |
 | Inbox (badge counts match the underlying lists) | 4 | 4 |
+| Calendar (scoping per role, holidays in leave, planner, cover checks, .ics, minimum cover rules) | 24 | 24 |
 | Robustness (malformed JSON, wrong types, unknown addresses, SQL-like input) | 9 | 9 |
-| **Total** | **238** | **238** |
+| **Total** | **262** | **262** |
 
 The API log showed no server errors (HTTP 500) during the run.
 
@@ -60,6 +62,7 @@ Every link in each role's navigation also had to open.
 | 4 | Browser sweep | Eight pages scrolled sideways on a phone because a wide table stretched its panel | Panels and grid columns can shrink; wide tables scroll inside their panel |
 | 5 | Browser flow | The clock-in test sometimes chose a button before the page had loaded | The test waits for the page to settle |
 | 6 | Earlier pass | Letter PDF failed (wrong table name); SLA counts differed between the inbox and the overview; "Paid" shown for payroll not yet paid | Fixed before this pass, covered by tests |
+| 7 | Calendar work | A public holiday inside a leave request was taken from the balance (only weekends were skipped) | Leave counts Monday to Friday minus Selangor public holidays, including replacement days |
 
 ## Checked and confirmed correct
 

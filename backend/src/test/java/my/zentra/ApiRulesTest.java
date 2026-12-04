@@ -90,8 +90,9 @@ class ApiRulesTest {
         throw new AssertionError("No employee " + prefix);
     }
 
+    /** Next day that leave can be charged for: Monday to Friday and not a public holiday. */
     static LocalDate nextWorkday(LocalDate d) {
-        while (!Time.isWorkday(d)) d = d.plusDays(1);
+        while (!my.zentra.common.Holidays.isWorkingDay(d)) d = d.plusDays(1);
         return d;
     }
 

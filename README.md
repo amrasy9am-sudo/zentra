@@ -15,7 +15,8 @@ The API runs on a free instance. A scheduled GitHub Action pings it every 10 min
 | Statutory engine | EPF Third Schedule wage bands, SOCSO assumed wage with the RM6,000 ceiling, EIS, SKBBK (LINDUNG 24 Jam accident cover), LHDN computerised PCB with year-to-date figures, HRD Corp levy |
 | Versioned rules | Rule sets 2025.10, 2026.06, 2027.06, 2028.06 and 2031.06. Each payslip stores the version that produced it |
 | Payslip verification | Every locked payslip gets a code that a bank or landlord can check on a public page |
-| Leave | Employment Act entitlements by length of service, balance checks, manager approval, team calendar. Unpaid leave flows into payroll |
+| Leave | Employment Act entitlements by length of service, balance checks, manager approval. Public holidays inside leave are not charged. Unpaid leave flows into payroll |
+| Calendar | One calendar for everything with a date: Selangor public holidays with replacement days worked out automatically, leave, overtime, pay day, statutory payment deadlines with the amounts, Employment Act service milestones, helpdesk deadlines and announcements. Each item links to the page that handles it, and the month exports to Google Calendar or Outlook (.ics) |
 | Attendance | Web clock-in and clock-out, daily view with late, absent and on-leave status |
 | Helpdesk | Employees ask HR about pay or leave. Working-hour SLAs, assignment, internal notes hidden from employees |
 | Reports | Payroll register, statutory summary per month (EPF, SOCSO, LHDN, HRD Corp) with CSV export, workforce make-up |
@@ -31,6 +32,9 @@ The API runs on a free instance. A scheduled GitHub Action pings it every 10 min
 | Confirmation letters edited in Word for bank loans | Staff create the letter themselves, as a PDF with a code the bank can check on the public verify page |
 | Notices lost in the WhatsApp group | Announcements that can ask for an acknowledgement, so HR sees exactly who has not read a policy |
 | Opening every page to find out what is pending | One inbox per person, badges in the navigation, and Ctrl+K to jump to any page, task or employee |
+| Half the team asking for the same day before a long weekend, found out after approving | Each department has a minimum share that must be at work. Leave approvals, the inbox and the team cover view show what approving a request would do to the team, with the names of those already off |
+| Counting on a wall calendar for the best days to take off | The break planner finds the leave days that buy the longest break around Selangor holidays, checks each one against the team's cover and the leave balance, and opens the leave form already filled in. The leave form itself shows the days charged, the holidays skipped and a bridge day worth adding |
+| Remembering the 15th for EPF, SOCSO, EIS, PCB and the HRD levy | The calendar puts each month's statutory payments on the 15th with the amounts from the locked payroll, and warns when the 15th or pay day falls on a weekend or public holiday |
 
 ## Architecture
 
@@ -49,7 +53,7 @@ Browser ──> Next.js on Vercel ──(BFF proxy, JWT in httpOnly cookie)─�
 
 ## Tests and CI
 
-The latest full QA pass (238 exploratory API checks, a page-by-page sweep for every role on desktop and phone, and the bugs it found) is written up in [docs/QA.md](docs/QA.md).
+The latest full QA pass (262 exploratory API checks, a page-by-page sweep for every role on desktop and phone, and the bugs it found) is written up in [docs/QA.md](docs/QA.md).
 
 GitHub Actions runs on every push:
 

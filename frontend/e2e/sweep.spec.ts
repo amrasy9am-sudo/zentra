@@ -16,7 +16,7 @@ async function pagesFor(page: Page, role: Role): Promise<string[]> {
   const own = mine.length ? [`/payslips/${mine[0].id}`] : [];
   if (role === "EMPLOYEE") return [...common, ...own];
   const people = await apiJson<{ id: number }[]>(page.request, "/employees");
-  const team = ["/team", "/leave", "/leave/calendar", "/overtime", "/claims", "/employees", `/employees/${people[0].id}`];
+  const team = ["/team", "/leave", "/calendar", "/overtime", "/claims", "/employees", `/employees/${people[0].id}`];
   if (role === "MANAGER") return [...team, ...common, ...own];
   const runs = await apiJson<{ id: number; period: string; status: string }[]>(page.request, "/payroll/runs");
   const locked = runs.find((r) => r.status === "LOCKED")!;
@@ -24,7 +24,7 @@ async function pagesFor(page: Page, role: Role): Promise<string[]> {
   const tickets = await apiJson<{ id: number }[]>(page.request, "/tickets");
   return [
     "/dashboard", "/employees", `/employees/${people[0].id}`, "/employees/new", "/departments", "/payroll", `/payroll/${runs[0].id}`,
-    `/payroll/${locked.id}`, `/payslips/${run.payslips[0].id}`, "/leave", "/leave/calendar", "/overtime", "/claims", "/attendance",
+    `/payroll/${locked.id}`, `/payslips/${run.payslips[0].id}`, "/leave", "/calendar", "/overtime", "/claims", "/attendance",
     "/helpdesk", `/helpdesk/${tickets[0].id}`, "/announcements", "/documents", "/reports", `/reports/statutory?period=${locked.period}`,
     "/audit", "/settings", ...common,
   ];

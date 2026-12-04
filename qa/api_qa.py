@@ -417,6 +417,58 @@ def main():
     hd = h["counts"].get("/helpdesk", 0)
     check(I, "HR inbox items link to real pages", True, all(i["href"].startswith("/") for i in h["items"]), all(i["href"].startswith("/") for i in h["items"]))
 
+    # ---------------------------------------------------------------- calendar, break planner and team cover
+    C = "Calendar"
+    ym = dt.date.today().strftime("%Y-%m")
+    end2 = (dt.date.today().replace(day=1) + dt.timedelta(days=62)).isoformat()
+    v = get(HR, f"/calendar?from={ym}-01&to={end2}")
+    kinds = {e["kind"] for e in v["events"]}
+    check(C, "HR calendar has pay day, statutory deadlines and leave", True, {"PAYDAY", "STATUTORY", "LEAVE"} <= kinds, {"PAYDAY", "STATUTORY", "LEAVE"} <= kinds)
+    stat = [e for e in v["events"] if e["kind"] == "STATUTORY"]
+    check(C, "Statutory payments fall on the 15th", True, all(e["date"].endswith("-15") for e in stat), all(e["date"].endswith("-15") for e in stat))
+    check(C, "HR sees cover for all 5 departments", 5, len({c["department"] for c in v["cover"]}))
+    bad_min = [c for c in v["cover"] if c["minOnDuty"] != -(-c["headcount"] * c["minCoverPct"] // 100)]
+    check(C, "Minimum on duty = headcount x percent, rounded up", 0, len(bad_min))
+    e = get(EM, f"/calendar?from={ym}-01&to={end2}")
+    ek = {x["kind"] for x in e["events"]}
+    check(C, "Employee calendar has no statutory, milestone or helpdesk items", True, not (ek & {"STATUTORY", "MILESTONE", "HELPDESK"}), not (ek & {"STATUTORY", "MILESTONE", "HELPDESK"}))
+    leaked = [x for x in e["events"] if x["kind"] == "LEAVE" and not x["mine"] and (":" in x["title"] or x["href"])]
+    check(C, "Employee sees colleagues as 'away' with no leave type or link", 0, len(leaked))
+    check(C, "Employee sees only their own department's cover", ["Operations"], sorted({c["department"] for c in e["cover"]}))
+    m = get(MG, f"/calendar?from={ym}-01&to={end2}")
+    check(C, "Manager calendar has no statutory amounts", False, any(x["kind"] == "STATUTORY" for x in m["events"]))
+    al = [t for t in get(EM, "/leave/types") if t["code"] == "AL"][0]["id"]
+    p = get(EM, f"/calendar/preview?start=2027-01-21&end=2027-01-25&leaveTypeId={al}")
+    check(C, "Thu 21 to Mon 25 Jan 2027 charges 2 days (Thaipusam and weekend free)", 2, float(p["workingDays"]))
+    check(C, "Preview names the holiday it skipped", ["Thaipusam"], [h["name"] for h in p["holidays"]])
+    p1 = get(EM, f"/calendar/preview?start=2027-01-20&end=2027-01-20&leaveTypeId={al}")
+    check(C, "Preview suggests the bridge day Thu 21 Jan", "2027-01-21", (p1.get("tip") or {}).get("addDate"))
+    ul = [t for t in get(EM, "/leave/types") if t["code"] == "UL"][0]["id"]
+    pu = get(EM, f"/calendar/preview?start=2027-01-21&end=2027-01-21&leaveTypeId={ul}")
+    check(C, "Unpaid leave preview shows the pay deduction", True, (pu.get("unpaidCost") or 0) > 0, pu.get("unpaidCost"))
+    pl = get(EM, "/calendar/plan?days=4&months=6")
+    opts = [o for g in pl["groups"] for o in g["options"]]
+    check(C, "Planner returns options", True, len(opts) > 0, len(opts))
+    check(C, "Every option has at least two free days", True, all(o["daysOff"] - o["leaveDays"] >= 2 for o in opts), True)
+    check(C, "No option uses a day already on leave or in the past", True, all(d > dt.date.today().isoformat() for o in opts for d in o["leaveDates"]), True)
+    status_is(C, "Planner refuses 9 days", "GET", "/calendar/plan?days=9", EM, 400)
+    pend = get(MG, "/leave/requests?status=PENDING")
+    ids = ",".join(str(x["id"]) for x in pend)
+    imp = get(MG, f"/calendar/impact?ids={ids}") if ids else {}
+    check(C, "Manager gets a cover check for pending requests", True, len(imp) > 0, len(imp))
+    crowded = [x for x in pend if (x.get("reason") or "").startswith("Long weekend")]
+    if crowded:
+        check(C, "The crowded bridge day is flagged below minimum", "SHORT", imp.get(str(crowded[0]["id"]), {}).get("status"))
+    status_is(C, "Employees cannot ask for the approvals cover check", "GET", f"/calendar/impact?ids={ids or 1}", EM, 403)
+    s, b, hdr = req("GET", f"/calendar/ics?from={ym}-01&to={ym}-28", EM)
+    ct = hdr.get("Content-Type") if hdr else ""
+    check(C, "Calendar exports as an .ics file", "200 text/calendar", f"{s} {(ct or '').split(';')[0]}", s == 200 and (ct or "").startswith("text/calendar") and b.startswith(b"BEGIN:VCALENDAR"))
+    status_is(C, "A whole year at once is refused", "GET", "/calendar?from=2027-01-01&to=2027-12-31", HR, 400)
+    dep = get(HR, "/departments")[0]
+    status_is(C, "Manager cannot change minimum cover", "PATCH", f"/departments/{dep['id']}/cover", MG, 403, {"minCoverPct": 10})
+    status_is(C, "Minimum cover above 100% is refused", "PATCH", f"/departments/{dep['id']}/cover", HR, 400, {"minCoverPct": 120})
+    status_is(C, "HR can change minimum cover", "PATCH", f"/departments/{dep['id']}/cover", HR, 200, {"minCoverPct": dep["minCoverPct"]})
+
     # ---------------------------------------------------------------- robustness
     R = "Robustness"
     s, b, _ = req("POST", "/leave/requests", EM, raw=b"{not json", ctype="application/json")

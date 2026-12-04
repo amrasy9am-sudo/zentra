@@ -43,7 +43,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/payroll/**", "/api/v1/audit/**", "/api/v1/dashboard", "/api/v1/reports/**",
                                 "/api/v1/documents/ea/*/summary").hasRole("HR_ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/v1/employees", "/api/v1/announcements").hasRole("HR_ADMIN")
-                        .requestMatchers(HttpMethod.PATCH, "/api/v1/employees/**").hasRole("HR_ADMIN")
+                        .requestMatchers(HttpMethod.PATCH, "/api/v1/employees/**", "/api/v1/departments/**").hasRole("HR_ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/v1/announcements/**").hasRole("HR_ADMIN")
                         .anyRequest().authenticated())
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);

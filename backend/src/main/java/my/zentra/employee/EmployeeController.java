@@ -43,7 +43,7 @@ public class EmployeeController {
                               String bankAccountMasked, List<SalaryItem> items, boolean skbbkOptOut) {
     }
 
-    public record DepartmentDto(Long id, String name, Long headEmployeeId, String headName, long headcount, BigDecimal monthlyBasic) {
+    public record DepartmentDto(Long id, String name, Long headEmployeeId, String headName, long headcount, BigDecimal monthlyBasic, int minCoverPct) {
     }
 
     static int age(LocalDate birth) {
@@ -188,8 +188,25 @@ public class EmployeeController {
             List<Employee> in = all.stream().filter(e -> Objects.equals(e.departmentId, d.id)).toList();
             BigDecimal basic = in.stream().map(e -> e.basicSalary).reduce(BigDecimal.ZERO, BigDecimal::add);
             Employee head = d.headEmployeeId == null ? null : byId.get(d.headEmployeeId);
-            return new DepartmentDto(d.id, d.name, d.headEmployeeId, head == null ? null : head.fullName, in.size(), u.isHr() ? basic : null);
+            return new DepartmentDto(d.id, d.name, d.headEmployeeId, head == null ? null : head.fullName, in.size(), u.isHr() ? basic : null, d.minCoverPct);
         }).toList();
+    }
+
+    public record CoverRequest(@Min(0) @Max(100) int minCoverPct) {
+    }
+
+    /** HR sets how much of a department must be at work on a working day. The calendar and leave approvals warn below it. */
+    @PatchMapping("/departments/{id}/cover")
+    @Transactional
+    public DepartmentDto setCover(@PathVariable Long id, @RequestBody @Valid CoverRequest r) {
+        AuthUser u = Current.user();
+        if (!u.isHr()) throw ApiException.forbidden();
+        Department d = departments.findById(id).filter(x -> x.companyId.equals(u.companyId())).orElseThrow(() -> ApiException.notFound("Department"));
+        int before = d.minCoverPct;
+        d.minCoverPct = r.minCoverPct();
+        departments.save(d);
+        audit.log(u.companyId(), "UPDATE", "Department " + d.name, "Minimum cover " + before + "% to " + d.minCoverPct + "%");
+        return departments().stream().filter(x -> x.id().equals(id)).findFirst().orElseThrow();
     }
 
     static LocalDate birthDateFromIc(String ic) {

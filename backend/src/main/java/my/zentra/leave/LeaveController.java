@@ -6,6 +6,7 @@ import my.zentra.audit.AuditService;
 import my.zentra.common.ApiException;
 import my.zentra.common.AuthUser;
 import my.zentra.common.Current;
+import my.zentra.common.Holidays;
 import my.zentra.common.Time;
 import my.zentra.employee.Employee;
 import my.zentra.employee.EmployeeRepository;
@@ -77,7 +78,7 @@ public class LeaveController {
         return balancesFor(u.companyId(), e, Time.today().getYear());
     }
 
-    List<Balance> balancesFor(Long companyId, Employee e, int year) {
+    public List<Balance> balancesFor(Long companyId, Employee e, int year) {
         List<LeaveRequest> mine = requests.findByEmployeeIdOrderByStartDateDesc(e.id).stream()
                 .filter(l -> l.startDate.getYear() == year).toList();
         List<Balance> out = new ArrayList<>();
@@ -115,9 +116,9 @@ public class LeaveController {
         if (body.endDate().isBefore(body.startDate())) throw ApiException.bad("The end date is before the start date.");
         if (body.startDate().isBefore(Time.today().minusDays(30))) throw ApiException.bad("Leave more than 30 days in the past must be keyed in by HR.");
         BigDecimal days = BigDecimal.ZERO;
-        for (LocalDate d = body.startDate(); !d.isAfter(body.endDate()); d = d.plusDays(1)) if (Time.isWorkday(d)) days = days.add(BigDecimal.ONE);
+        for (LocalDate d = body.startDate(); !d.isAfter(body.endDate()); d = d.plusDays(1)) if (Holidays.isWorkingDay(d)) days = days.add(BigDecimal.ONE);
         if (Boolean.TRUE.equals(body.halfDay()) && days.compareTo(BigDecimal.ONE) == 0) days = new BigDecimal("0.5");
-        if (days.signum() == 0) throw ApiException.bad("Those dates fall on a weekend. Pick at least one working day.");
+        if (days.signum() == 0) throw ApiException.bad("Those dates fall on weekends or public holidays. Pick at least one working day.");
         boolean overlaps = requests.findByEmployeeIdOrderByStartDateDesc(e.id).stream()
                 .anyMatch(l -> !"REJECTED".equals(l.status) && !"CANCELLED".equals(l.status)
                         && !l.endDate.isBefore(body.startDate()) && !l.startDate.isAfter(body.endDate()));

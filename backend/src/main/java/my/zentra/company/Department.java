@@ -13,4 +13,6 @@ public class Department {
     public Long companyId;
     public String name;
     public Long headEmployeeId;
+    /** Minimum share of the department at work on a working day, in percent. */
+    public int minCoverPct = 60;
 }

@@ -5,8 +5,22 @@ import { Button, Empty, Field, inputCls, Modal, Status } from "@/components/ui";
 import { api } from "@/lib/api";
 import { date } from "@/lib/format";
 import type { Leave } from "@/lib/leave";
+import { coverSentence, type CoverCheck } from "@/lib/calendar";
 
-export function LeaveTable({ rows, onChanged, canDecide, showEmployee = true, selfId }: { rows: Leave[]; onChanged: (msg: string) => void; canDecide: boolean; showEmployee?: boolean; selfId?: number | null }) {
+/** Under a pending request: what approving it does to the team's cover on its tightest day. */
+function CoverNote({ c }: { c: CoverCheck }) {
+  const tone = c.status === "SHORT" ? "text-bad" : c.status === "AT_MIN" ? "text-ink" : "text-ink-3";
+  return (
+    <span className={`block max-w-[300px] whitespace-normal text-[12px] ${tone}`}>
+      {c.status === "SHORT" && <span className="font-medium">Below minimum cover. </span>}
+      If approved: {coverSentence(c)}
+      {c.status !== "OK" && c.alsoAway.length > 0 && <> Already off: {c.alsoAway.join(", ")}.</>}
+      {c.otherPending > 0 && <> {c.otherPending} other request{c.otherPending > 1 ? "s" : ""} for that day waiting.</>}
+    </span>
+  );
+}
+
+export function LeaveTable({ rows, onChanged, canDecide, showEmployee = true, selfId, impact }: { rows: Leave[]; onChanged: (msg: string) => void; canDecide: boolean; showEmployee?: boolean; selfId?: number | null; impact?: Record<string, CoverCheck> }) {
   const [reject, setReject] = useState<Leave | null>(null);
   const [comment, setComment] = useState("");
   const [busy, setBusy] = useState<number | null>(null);
@@ -49,7 +63,10 @@ export function LeaveTable({ rows, onChanged, canDecide, showEmployee = true, se
               <tr key={l.id}>
                 {showEmployee && <td className="font-medium">{l.employeeName}</td>}
                 <td className="text-ink-2">{l.leaveType}</td>
-                <td className="whitespace-nowrap">{l.startDate === l.endDate ? date(l.startDate) : `${date(l.startDate, false)} – ${date(l.endDate)}`}</td>
+                <td className="whitespace-nowrap">
+                  {l.startDate === l.endDate ? date(l.startDate) : `${date(l.startDate, false)} – ${date(l.endDate)}`}
+                  {l.status === "PENDING" && impact?.[l.id] && <CoverNote c={impact[l.id]} />}
+                </td>
                 <td className="r num">{Number(l.days)}</td>
                 <td className="max-w-[280px] text-[13px] text-ink-2">
                   {l.reason}

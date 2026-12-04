@@ -1,5 +1,9 @@
 package my.zentra.inbox;
 
+import my.zentra.calendar.CoverService;
+import my.zentra.common.Holidays;
+import java.time.LocalDate;
+
 import my.zentra.announce.AnnouncementRepository;
 import my.zentra.claims.ClaimController;
 import my.zentra.claims.ExpenseClaim;
@@ -44,9 +48,12 @@ public class InboxController {
     private final PayrollRunRepository runs;
     private final AnnouncementRepository announcements;
     private final JdbcTemplate jdbc;
+    private final CoverService cover;
 
     public InboxController(EmployeeRepository employees, LeaveRequestRepository leave, OvertimeRepository overtime, ExpenseClaimRepository claims,
-                           TicketRepository tickets, PayrollRunRepository runs, AnnouncementRepository announcements, JdbcTemplate jdbc) {
+                           TicketRepository tickets, PayrollRunRepository runs, AnnouncementRepository announcements, JdbcTemplate jdbc,
+                           CoverService cover) {
+        this.cover = cover;
         this.employees = employees;
         this.leave = leave;
         this.overtime = overtime;
@@ -81,8 +88,21 @@ public class InboxController {
             counts.put("/leave", pendingLeave.size());
             if (!pendingLeave.isEmpty()) {
                 LeaveRequest soonest = pendingLeave.stream().min(Comparator.comparing(l -> l.startDate)).orElseThrow();
-                items.add(new Item("leave", "act", pendingLeave.size() + " leave request" + s(pendingLeave.size()) + " to decide",
-                        "Earliest starts " + soonest.startDate.format(DateTimeFormatter.ofPattern("EEE d MMM", Locale.ENGLISH)) + " (" + first(emp, soonest.employeeId) + ")",
+                // how many of them would take a team below its minimum cover if approved
+                LocalDate lo = pendingLeave.stream().map(l -> l.startDate).min(Comparator.naturalOrder()).orElseThrow();
+                LocalDate hi = pendingLeave.stream().map(l -> l.endDate).max(Comparator.naturalOrder()).orElseThrow();
+                CoverService.Snapshot snap = cover.load(cid, lo, hi);
+                long short_ = pendingLeave.stream().filter(l -> {
+                    Employee e = emp.get(l.employeeId);
+                    if (e == null) return false;
+                    List<LocalDate> days = new ArrayList<>();
+                    for (LocalDate d = l.startDate; !d.isAfter(l.endDate); d = d.plusDays(1)) if (Holidays.isWorkingDay(d)) days.add(d);
+                    CoverService.Check c = days.isEmpty() ? null : cover.ifAway(snap, e.departmentId, e.id, days);
+                    return c != null && "SHORT".equals(c.status());
+                }).count();
+                items.add(new Item("leave", short_ > 0 ? "warn" : "act", pendingLeave.size() + " leave request" + s(pendingLeave.size()) + " to decide",
+                        "Earliest starts " + soonest.startDate.format(DateTimeFormatter.ofPattern("EEE d MMM", Locale.ENGLISH)) + " (" + first(emp, soonest.employeeId) + ")"
+                                + (short_ > 0 ? ". " + short_ + " would take a team below its minimum cover" : ""),
                         "/leave", pendingLeave.size(), soonest.createdAt));
             }
 

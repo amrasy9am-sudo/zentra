@@ -20,7 +20,7 @@ test("HR admin can open every screen without errors", async ({ page }) => {
     [`/payroll/${locked.id}`, /Payroll for/],
     [`/payslips/${run.payslips[0].id}`, /./],
     ["/leave", "Leave"],
-    ["/leave/calendar", /Who is away/],
+    ["/calendar", "Calendar"],
     ["/attendance", "Attendance"],
     ["/helpdesk", "Helpdesk"],
     [`/helpdesk/${tickets[0].id}`, /./],
@@ -52,7 +52,7 @@ test("HR admin can open every screen without errors", async ({ page }) => {
 test("manager screens load and stay inside the department", async ({ page }) => {
   const check = watchErrors(page);
   await signIn(page, "MANAGER");
-  for (const [path, title] of [["/team", /Good (morning|afternoon), Hafiz/], ["/leave", "Leave approvals"], ["/leave/calendar", /Who is away/], ["/employees", "People"], ["/me", /Hi, Hafiz/], ["/inbox", "Inbox"], ["/overtime", "Overtime approvals"], ["/claims", "Claim approvals"], ["/announcements", "Announcements"]] as const) {
+  for (const [path, title] of [["/team", /Good (morning|afternoon), Hafiz/], ["/leave", "Leave approvals"], ["/calendar", "Calendar"], ["/employees", "People"], ["/me", /Hi, Hafiz/], ["/inbox", "Inbox"], ["/overtime", "Overtime approvals"], ["/claims", "Claim approvals"], ["/announcements", "Announcements"]] as const) {
     await page.goto(path);
     await expect(page.locator("h1").first(), path).toContainText(title);
     await expectHealthy(page);

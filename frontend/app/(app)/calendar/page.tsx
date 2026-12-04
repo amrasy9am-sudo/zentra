@@ -125,6 +125,17 @@ export default function CalendarPage() {
 
 // ------------------------------------------------------------------ month
 
+function ArrowButton({ dir, label, onClick }: { dir: "prev" | "next"; label: string; onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} aria-label={label} title={label}
+      className="grid h-8 w-8 place-items-center rounded-[5px] border border-rule-2 bg-paper text-ink-2 transition-colors hover:border-navy hover:bg-navy-wash hover:text-navy">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        {dir === "prev" ? <path d="M15 18l-6-6 6-6" /> : <path d="M9 18l6-6-6-6" />}
+      </svg>
+    </button>
+  );
+}
+
 function MonthView({ month, setMonth, day, setDay, role }: { month: string; setMonth: (m: string) => void; day: string; setDay: (d: string) => void; role: string | null }) {
   const cells = useMemo(() => gridFor(month), [month]);
   const from = cells[0];
@@ -156,9 +167,9 @@ function MonthView({ month, setMonth, day, setDay, role }: { month: string; setM
     <>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <Button small onClick={() => setMonth(shiftMonth(month, -1))}>Previous</Button>
+          <ArrowButton dir="prev" label={`Previous month, ${periodLabel(shiftMonth(month, -1))}`} onClick={() => setMonth(shiftMonth(month, -1))} />
           <h2 className="font-cond min-w-[150px] text-center text-[20px] font-semibold">{periodLabel(month)}</h2>
-          <Button small onClick={() => setMonth(shiftMonth(month, 1))}>Next</Button>
+          <ArrowButton dir="next" label={`Next month, ${periodLabel(shiftMonth(month, 1))}`} onClick={() => setMonth(shiftMonth(month, 1))} />
           {month !== monthOf(today) && <Button small variant="ghost" onClick={() => { setMonth(monthOf(today)); setDay(today); }}>Today</Button>}
         </div>
         <a href={ics} className="text-[13px] text-navy hover:underline" download>Add this month to Google Calendar or Outlook (.ics)</a>
